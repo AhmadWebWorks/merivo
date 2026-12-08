@@ -17,8 +17,8 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-[1.65rem] font-bold leading-tight tracking-[-0.035em] md:text-[1.9rem]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-pretty text-muted-foreground">{description}</p>}
+        <h1 className="text-[1.7rem] font-bold leading-[1.12] tracking-[-0.04em] md:text-[2rem]">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-[13px] leading-6 text-pretty text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -165,7 +165,7 @@ export function Panel({
   contentClassName?: string
 }) {
   return (
-    <section className={cn("flex flex-col rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.035)]", className)}>
+    <section className={cn("flex flex-col rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.025)]", className)}>
       {(title || action) && (
         <div className="flex items-start justify-between gap-4 border-b border-border/70 px-5 py-4">
           <div className="min-w-0">
@@ -202,7 +202,7 @@ export function KpiCard({
     warning: "text-warning",
   }[tone]
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.035)] transition-colors hover:border-border sm:p-5">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.025)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_8px_24px_rgba(15,23,42,0.045)] sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">

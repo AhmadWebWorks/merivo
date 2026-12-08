@@ -96,6 +96,7 @@ export function InventoryView() {
                     <TableHead className="pl-4">Product</TableHead>
                     <TableHead className="min-w-36">On hand</TableHead>
                     <TableHead className="hidden text-right md:table-cell">Reorder at</TableHead>
+                    <TableHead className="hidden text-right lg:table-cell">Suggested top-up</TableHead>
                     <TableHead className="pr-4 text-right"><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -124,6 +125,9 @@ export function InventoryView() {
                           </div>
                         </TableCell>
                         <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">{p.reorderLevel}</TableCell>
+                        <TableCell className="hidden text-right tabular-nums lg:table-cell">
+                          {lvl === "in-stock" ? <span className="text-muted-foreground">—</span> : <span className="font-medium text-foreground">{Math.max(p.reorderLevel * 2 - p.stock, p.reorderLevel)} units</span>}
+                        </TableCell>
                         <TableCell className="pr-4 text-right">
                           <Button variant="outline" size="sm" onClick={() => setAdjusting(p)}>
                             Adjust

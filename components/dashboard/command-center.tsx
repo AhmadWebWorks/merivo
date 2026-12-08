@@ -35,6 +35,7 @@ type SearchResult = {
 export function CommandCenter() {
   const state = useDemoState()
   const [searchOpen, setSearchOpen] = useState(false)
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false)
   const [quickProductOpen, setQuickProductOpen] = useState(false)
   const [quickOrderOpen, setQuickOrderOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -49,18 +50,12 @@ export function CommandCenter() {
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && key === "p") {
         event.preventDefault()
         setSearchOpen(false)
-        document.dispatchEvent(new CustomEvent("merivo:open-quick-actions"))
+        setQuickMenuOpen(true)
       }
     }
-    function onQuickActions() {
-      // Opening the menu is handled by its trigger; this event keeps the shortcut discoverable.
-      setSearchOpen(false)
-    }
     window.addEventListener("keydown", onKeyDown)
-    document.addEventListener("merivo:open-quick-actions", onQuickActions)
     return () => {
       window.removeEventListener("keydown", onKeyDown)
-      document.removeEventListener("merivo:open-quick-actions", onQuickActions)
     }
   }, [])
 
@@ -116,11 +111,12 @@ export function CommandCenter() {
         <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">⌘ K</kbd>
       </Button>
 
-      <DropdownMenu>
+      <DropdownMenu open={quickMenuOpen} onOpenChange={setQuickMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button size="sm" className="h-9 gap-1.5 rounded-lg px-3">
             <Plus className="size-4" />
             <span className="hidden sm:inline">Create</span>
+            <kbd className="hidden rounded border border-primary-foreground/30 px-1 py-0.5 font-mono text-[9px] text-primary-foreground/80 xl:inline">⌘ ⇧ P</kbd>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">

@@ -13,9 +13,9 @@ export function formatCurrency(
     fmt = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
-      notation: options.compact ? "compact" : "standard",
-      maximumFractionDigits: options.compact ? 1 : 2,
-      minimumFractionDigits: options.compact ? 0 : 2,
+      ...(options.compact
+        ? { notation: "compact", maximumFractionDigits: 1, minimumFractionDigits: 0 }
+        : {}),
     })
     currencyCache.set(key, fmt)
   }

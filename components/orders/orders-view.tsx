@@ -73,6 +73,7 @@ export function OrdersView() {
   }
 
   function applyBulkStatus() {
+    if (!state) return
     const eligible = state.orders.filter((o) => selectedIds.includes(o.id) && o.status !== "cancelled")
     if (!eligible.length) {
       toast.error("No eligible orders selected", { description: "Cancelled orders cannot be updated." })

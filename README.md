@@ -103,6 +103,10 @@ Run the production build locally with:
 pnpm build
 ```
 
+## Phase 3 infrastructure
+
+The dedicated Supabase architecture, workspace isolation model, and remaining implementation checklist are documented in [Phase 3 infrastructure](docs/phase-3-infrastructure.md). The live backend foundation is provisioned; the current demo sign-in remains a demo until real Auth is integrated into the application.
+
 ## Roadmap boundary
 
 The current phase establishes the product structure and brand. Persistent data, real authentication and connected backend services belong to the next infrastructure phase; paid plans and advanced commercial features belong to a later phase.

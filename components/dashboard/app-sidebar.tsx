@@ -36,16 +36,16 @@ export function AppSidebar() {
     : {}
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 justify-center">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
+      <SidebarHeader className="h-[4.25rem] justify-center border-b border-sidebar-border/70 px-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" tooltip="Merivo home" className="hover:bg-transparent">
+            <SidebarMenuButton asChild size="lg" tooltip="Merivo home" className="h-11 rounded-lg px-2 hover:bg-sidebar-accent/60">
               <Link href="/dashboard" onClick={() => setOpenMobile(false)}>
                 <LogoMark className="size-8!" />
                 <span className="flex flex-col leading-tight">
-                  <span className="font-heading text-base font-bold text-sidebar-accent-foreground">Merivo</span>
-                  <span className="truncate text-xs text-sidebar-foreground">
+                  <span className="font-heading text-base font-bold tracking-tight text-sidebar-accent-foreground">Merivo</span>
+                  <span className="truncate text-[11px] text-sidebar-foreground/75">
                     {state?.settings.business.name ?? "Loading workspace"}
                   </span>
                 </span>
@@ -54,12 +54,14 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-1 px-2 py-3">
         {dashboardNav.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel className="text-sidebar-foreground/60">{group.label}</SidebarGroupLabel>
+          <SidebarGroup key={group.label} className="py-2">
+            <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/55">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-1">
                 {group.items.map((item) => {
                   const active = isActivePath(pathname, item.href)
                   return (
@@ -68,15 +70,15 @@ export function AppSidebar() {
                         asChild
                         isActive={active}
                         tooltip={item.label}
-                        className="h-9 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:[&_svg]:text-sidebar-primary"
+                        className="h-9 rounded-lg px-2.5 text-[13px] font-medium transition-colors data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:[&_svg]:text-sidebar-primary hover:bg-sidebar-accent/60"
                       >
                         <Link href={item.href} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
-                          <item.icon />
+                          <item.icon className="size-[17px]" />
                           <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                       {badges[item.href] !== undefined && (
-                        <SidebarMenuBadge className="top-2! rounded-full bg-sidebar-primary/20 text-sidebar-primary">
+                        <SidebarMenuBadge className="top-2! rounded-md bg-sidebar-primary/15 px-1.5 text-[10px] font-semibold text-sidebar-primary">
                           {badges[item.href]}
                         </SidebarMenuBadge>
                       )}
@@ -88,10 +90,10 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter>
-        <div className="rounded-lg border border-sidebar-border p-3 text-xs leading-relaxed text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+      <SidebarFooter className="p-3">
+        <div className="rounded-lg border border-sidebar-border/80 bg-sidebar-accent/30 p-3 text-xs leading-relaxed text-sidebar-foreground group-data-[collapsible=icon]:hidden">
           <p className="font-semibold text-sidebar-accent-foreground">Demo workspace</p>
-          <p className="mt-1">Sample data, saved in this browser only.</p>
+          <p className="mt-1 text-[11px] text-sidebar-foreground/75">Sample data, saved in this browser only.</p>
         </div>
       </SidebarFooter>
       <SidebarRail />

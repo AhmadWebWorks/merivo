@@ -10,11 +10,11 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" })
 
 export const metadata: Metadata = {
   title: {
-    default: "Merivo — Run your business. See the bigger picture.",
+    default: "Merivo — Business, in control.",
     template: "%s · Merivo",
   },
   description:
-    "Merivo is a business operations platform for products, inventory, orders, customers and analytics — in one calm, connected workspace.",
+    "Take control of your business with one connected workspace for products, inventory, orders, customers and insights.",
   applicationName: "Merivo",
 }
 

@@ -109,3 +109,30 @@ export function channelBreakdown(orders: Order[]) {
   for (const o of orders) if (isRevenue(o)) totals[o.channel] += o.total
   return totals
 }
+
+export function dailySeries(orders: Order[], products: Product[], days = 30, now = new Date()): MonthPoint[] {
+  const costById = new Map(products.map((p) => [p.id, p.cost]))
+  const points: MonthPoint[] = []
+  const index = new Map<string, MonthPoint>()
+  const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const point = { key, label: dateLabel.format(d), revenue: 0, orders: 0, profit: 0 }
+    points.push(point)
+    index.set(key, point)
+  }
+  for (const o of orders) {
+    if (!isRevenue(o)) continue
+    const d = new Date(o.createdAt)
+    const point = index.get(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`)
+    if (!point) continue
+    point.revenue += o.total
+    point.orders += 1
+    point.profit += o.items.reduce(
+      (sum, it) => sum + (it.price - (costById.get(it.productId) ?? it.price * 0.45)) * it.quantity,
+      0
+    )
+  }
+  return points.map((p) => ({ ...p, revenue: Math.round(p.revenue), profit: Math.round(p.profit) }))
+}

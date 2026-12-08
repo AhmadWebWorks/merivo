@@ -17,10 +17,14 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Workspace</span>
+        </div>
         <h1 className="text-[1.7rem] font-bold leading-[1.12] tracking-[-0.04em] md:text-[2rem]">{title}</h1>
         {description && <p className="mt-2 max-w-2xl text-[13px] leading-6 text-pretty text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">{actions}</div>}
     </div>
   )
 }
@@ -165,9 +169,9 @@ export function Panel({
   contentClassName?: string
 }) {
   return (
-    <section className={cn("flex flex-col rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.025)]", className)}>
+    <section className={cn("flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.025)]", className)}>
       {(title || action) && (
-        <div className="flex items-start justify-between gap-4 border-b border-border/70 px-5 py-4">
+        <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5">
           <div className="min-w-0">
             {title && <h2 className="text-sm font-semibold tracking-[-0.01em]">{title}</h2>}
             {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}

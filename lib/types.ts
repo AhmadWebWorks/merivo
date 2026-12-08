@@ -83,7 +83,15 @@ export interface ActivityItem {
   createdAt: string
 }
 
-export type CurrencyCode = "USD" | "EUR" | "GBP"
+export const CURRENCY_CODES = [
+  "USD", "EUR", "GBP", "PKR", "CAD", "AUD", "NZD", "JPY", "CNY", "HKD",
+  "SGD", "INR", "BDT", "LKR", "AED", "SAR", "QAR", "KWD", "BHD", "OMR",
+  "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "TRY", "RUB",
+  "BRL", "MXN", "ARS", "CLP", "ZAR", "NGN", "KES", "EGP", "THB", "MYR",
+  "IDR", "PHP", "KRW", "VND", "ILS"
+] as const
+
+export type CurrencyCode = (typeof CURRENCY_CODES)[number]
 
 export interface Settings {
   business: {

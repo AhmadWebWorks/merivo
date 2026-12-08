@@ -22,6 +22,7 @@ import { initials } from "@/lib/format"
 import { useDemoState } from "@/lib/store"
 import { allNavItems, isActivePath } from "./nav"
 import { ResetDemoDialog } from "./reset-demo-dialog"
+import { CommandCenter } from "./command-center"
 
 export function Topbar() {
   const pathname = usePathname()
@@ -41,6 +42,7 @@ export function Topbar() {
       </Badge>
 
       <div className="ml-auto flex items-center gap-1">
+        <CommandCenter />
         <Button
           variant="ghost"
           size="icon"

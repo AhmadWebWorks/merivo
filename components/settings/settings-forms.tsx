@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { FormField } from "@/components/form-field"
 import { Panel } from "@/components/dashboard/shared"
 import { updateSettings } from "@/lib/actions"
-import type { Settings } from "@/lib/types"
+import { CURRENCY_CODES, type Settings } from "@/lib/types"
 
 function FormFooter({ dirty, onReset }: { dirty: boolean; onReset: () => void }) {
   return (
@@ -78,7 +78,7 @@ export function BusinessForm({ value }: { value: Settings["business"] }) {
 }
 
 const prefSchema = z.object({
-  currency: z.enum(["USD", "EUR", "GBP"]),
+  currency: z.enum(CURRENCY_CODES),
   lowStockThreshold: z.number({ error: "Enter a number." }).int("Use a whole number.").min(0, "Can't be negative.").max(10000),
   emailNotifications: z.boolean(),
   lowStockAlerts: z.boolean(),
@@ -92,6 +92,7 @@ const toggles: { name: "emailNotifications" | "lowStockAlerts" | "weeklyDigest";
 ]
 
 export function PreferencesForm({ value }: { value: Settings["preferences"] }) {
+  const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" })
   const form = useForm<Settings["preferences"]>({ resolver: zodResolver(prefSchema), values: value })
   const { errors, isDirty } = form.formState
   const { theme, setTheme } = useTheme()
@@ -124,7 +125,7 @@ export function PreferencesForm({ value }: { value: Settings["preferences"] }) {
       >
         <Panel title="Operations" description="Defaults used across products, inventory and reporting.">
           <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <FormField id="pref-currency" label="Currency">
+            <FormField id="pref-currency" label="Workspace currency" hint="Used to format prices, orders and reports">
               <Controller
                 control={form.control}
                 name="currency"
@@ -133,10 +134,12 @@ export function PreferencesForm({ value }: { value: Settings["preferences"] }) {
                     <SelectTrigger id="pref-currency" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="USD">USD — US Dollar</SelectItem>
-                      <SelectItem value="EUR">EUR — Euro</SelectItem>
-                      <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                    <SelectContent className="max-h-72">
+                      {CURRENCY_CODES.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {code} — {currencyNames.of(code) ?? code}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}

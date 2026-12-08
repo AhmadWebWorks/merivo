@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
-import { Loader2, Mail, MessageSquare } from "lucide-react"
+import { Info, Loader2, Mail, MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -28,10 +28,9 @@ export function Contact() {
 
   async function onSubmit() {
     await new Promise((r) => setTimeout(r, 700))
-    toast.success("Thanks — your message is ready.", {
-      description: "This is a demo form, so nothing was sent. We'll connect it in a later phase.",
+    toast.info("Contact form preview", {
+      description: "Your message has not been sent. Message delivery will be connected in a later phase.",
     })
-    form.reset()
   }
 
   return (
@@ -43,8 +42,8 @@ export function Contact() {
             Talk to the team behind Merivo.
           </h2>
           <p className="mt-4 max-w-md leading-relaxed text-pretty text-muted-foreground">
-            Questions about the product, early access or how Merivo could fit your
-            operation? Send a note and we&apos;ll get back to you.
+            Questions about the product or early access? Use the form to preview
+            the contact experience. Message delivery is not connected yet.
           </p>
           <dl className="mt-8 flex flex-col gap-5">
             <div className="flex gap-4">
@@ -52,8 +51,8 @@ export function Contact() {
                 <Mail className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <dt className="text-sm font-semibold">Email</dt>
-                <dd className="text-sm text-muted-foreground">hello@merivo.example</dd>
+                <dt className="text-sm font-semibold">Message delivery</dt>
+                <dd className="text-sm text-muted-foreground">Coming in a later product phase</dd>
               </div>
             </div>
             <div className="flex gap-4">
@@ -61,8 +60,8 @@ export function Contact() {
                 <MessageSquare className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <dt className="text-sm font-semibold">Response time</dt>
-                <dd className="text-sm text-muted-foreground">Usually within two business days</dd>
+                <dt className="text-sm font-semibold">Explore first</dt>
+                <dd className="text-sm text-muted-foreground">The demo workspace is available with sample data.</dd>
               </div>
             </div>
           </dl>
@@ -73,6 +72,10 @@ export function Contact() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6 shadow-sm md:p-8"
         >
+          <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <p>This is a preview form. It validates your entries but does not send or store your message.</p>
+          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <FormField id="contact-name" label="Name" error={errors.name?.message}>
               <Input id="contact-name" autoComplete="name" className="h-10" aria-invalid={!!errors.name} {...form.register("name")} />
@@ -89,7 +92,7 @@ export function Contact() {
           </FormField>
           <Button type="submit" size="lg" className="h-11" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {isSubmitting ? "Sending…" : "Send message"}
+            {isSubmitting ? "Checking…" : "Preview message"}
           </Button>
         </form>
       </div>

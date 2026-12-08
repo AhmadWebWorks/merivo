@@ -15,12 +15,12 @@ export function PageHeader({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold md:text-3xl">{title}</h1>
-        {description && <p className="mt-1.5 text-sm text-pretty text-muted-foreground">{description}</p>}
+    <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-[1.65rem] font-bold leading-tight tracking-[-0.035em] md:text-[1.9rem]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-pretty text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
@@ -39,13 +39,13 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-3 px-6 py-14 text-center", className)}>
-      <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary">
+    <div className={cn("flex flex-col items-center justify-center gap-3 px-6 py-16 text-center", className)}>
+      <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-muted/70 text-muted-foreground">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <div>
-        <p className="font-heading font-semibold">{title}</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+        <p className="font-heading text-sm font-semibold">{title}</p>
+        <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">{description}</p>
       </div>
       {action}
     </div>
@@ -74,25 +74,25 @@ export function SearchInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 bg-card pl-9"
+        className="h-10 rounded-lg border-border/90 bg-background pl-9 shadow-none placeholder:text-muted-foreground/75 focus-visible:bg-card"
       />
     </div>
   )
 }
 
 const orderStatusStyles: Record<OrderStatus, string> = {
-  pending: "bg-warning/12 text-warning",
-  processing: "bg-primary/10 text-primary",
-  shipped: "bg-chart-2/20 text-secondary-foreground",
-  delivered: "bg-success/12 text-success",
-  cancelled: "bg-muted text-muted-foreground line-through decoration-muted-foreground/50",
+  pending: "bg-warning/10 text-warning ring-1 ring-inset ring-warning/15",
+  processing: "bg-primary/10 text-primary ring-1 ring-inset ring-primary/15",
+  shipped: "bg-chart-2/15 text-secondary-foreground ring-1 ring-inset ring-chart-2/20",
+  delivered: "bg-success/10 text-success ring-1 ring-inset ring-success/15",
+  cancelled: "bg-muted text-muted-foreground ring-1 ring-inset ring-border",
 }
 
 export const orderStatuses: OrderStatus[] = ["pending", "processing", "shipped", "delivered", "cancelled"]
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium capitalize", orderStatusStyles[status])}>
+    <span className={cn("inline-flex h-6 items-center rounded-md px-2 text-xs font-medium capitalize", orderStatusStyles[status])}>
       {status}
     </span>
   )
@@ -115,14 +115,14 @@ export function StockBadge({ level }: { level: StockLevel }) {
 }
 
 const segmentStyles: Record<CustomerSegment, string> = {
-  retail: "bg-muted text-muted-foreground",
-  wholesale: "bg-secondary text-secondary-foreground",
-  vip: "bg-primary text-primary-foreground",
+  retail: "bg-muted text-muted-foreground ring-1 ring-inset ring-border",
+  wholesale: "bg-secondary text-secondary-foreground ring-1 ring-inset ring-border/70",
+  vip: "bg-primary/10 text-primary ring-1 ring-inset ring-primary/15",
 }
 
 export function SegmentBadge({ segment }: { segment: CustomerSegment }) {
   return (
-    <span className={cn("inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold uppercase tracking-wide", segmentStyles[segment])}>
+    <span className={cn("inline-flex h-5 items-center rounded-md px-2 text-[11px] font-semibold uppercase tracking-wide", segmentStyles[segment])}>
       {segment === "vip" ? "VIP" : segment}
     </span>
   )
@@ -131,7 +131,7 @@ export function SegmentBadge({ segment }: { segment: CustomerSegment }) {
 export function PageSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-b border-border/70 pb-5">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-72" />
       </div>
@@ -165,12 +165,12 @@ export function Panel({
   contentClassName?: string
 }) {
   return (
-    <section className={cn("flex flex-col rounded-xl border border-border bg-card shadow-xs", className)}>
+    <section className={cn("flex flex-col rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.035)]", className)}>
       {(title || action) && (
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div>
-            {title && <h2 className="text-base font-semibold">{title}</h2>}
-            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+        <div className="flex items-start justify-between gap-4 border-b border-border/70 px-5 py-4">
+          <div className="min-w-0">
+            {title && <h2 className="text-sm font-semibold tracking-[-0.01em]">{title}</h2>}
+            {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}
           </div>
           {action}
         </div>
@@ -202,17 +202,17 @@ export function KpiCard({
     warning: "text-warning",
   }[tone]
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-xs">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-primary">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.035)] transition-colors hover:border-border sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <Icon className="size-4" aria-hidden="true" />
         </span>
       </div>
-      <p className="font-heading text-2xl font-bold tabular-nums md:text-[1.75rem]">{value}</p>
+      <p className="font-heading text-[1.7rem] font-bold leading-none tracking-[-0.04em] tabular-nums md:text-[1.85rem]">{value}</p>
       {(delta || deltaLabel) && (
-        <p className="text-xs text-muted-foreground">
-          {delta && <span className={cn("font-semibold", toneClass)}>{delta}</span>} {deltaLabel}
+        <p className="text-xs leading-5 text-muted-foreground">
+          {delta && <span className={cn("mr-1 font-semibold", toneClass)}>{delta}</span>}{deltaLabel}
         </p>
       )}
     </div>

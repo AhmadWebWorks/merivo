@@ -33,7 +33,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-2">
           <Logo />
-          <p className="text-sm text-muted-foreground">Run your business. See the bigger picture.</p>
+          <p className="text-sm text-muted-foreground">Your business. In control.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
           {marketingNav.map((item) => (

@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { ArrowUpRight, Command, Package, Plus, Search, ShoppingCart } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { ArrowUpRight, Package, Plus, Search, ShoppingCart, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -34,11 +35,13 @@ type SearchResult = {
 
 export function CommandCenter() {
   const state = useDemoState()
+  const router = useRouter()
   const [searchOpen, setSearchOpen] = useState(false)
   const [quickMenuOpen, setQuickMenuOpen] = useState(false)
   const [quickProductOpen, setQuickProductOpen] = useState(false)
   const [quickOrderOpen, setQuickOrderOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -58,6 +61,10 @@ export function CommandCenter() {
       window.removeEventListener("keydown", onKeyDown)
     }
   }, [])
+
+  useEffect(() => {
+    setActiveIndex(0)
+  }, [query])
 
   const results = useMemo(() => {
     if (!state) return []
@@ -105,18 +112,19 @@ export function CommandCenter() {
         className="h-9 min-w-0 justify-start gap-2 rounded-lg border-border/80 px-2.5 text-muted-foreground shadow-none sm:w-52"
         onClick={() => setSearchOpen(true)}
         aria-label="Search Merivo"
+        aria-keyshortcuts="Control+K Meta+K"
       >
         <Search className="size-4 shrink-0" />
         <span className="hidden flex-1 text-left text-xs sm:inline">Search anything...</span>
-        <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">⌘ K</kbd>
+        <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">Ctrl / ⌘ K</kbd>
       </Button>
 
       <DropdownMenu open={quickMenuOpen} onOpenChange={setQuickMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" className="h-9 gap-1.5 rounded-lg px-3">
+          <Button size="sm" className="h-9 gap-1.5 rounded-lg px-3" aria-keyshortcuts="Control+Shift+P Meta+Shift+P">
             <Plus className="size-4" />
             <span className="hidden sm:inline">Create</span>
-            <kbd className="hidden rounded border border-primary-foreground/30 px-1 py-0.5 font-mono text-[9px] text-primary-foreground/80 xl:inline">⌘ ⇧ P</kbd>
+            <kbd className="hidden rounded border border-primary-foreground/30 px-1 py-0.5 font-mono text-[9px] text-primary-foreground/80 xl:inline">Ctrl / ⌘ ⇧ P</kbd>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -147,6 +155,20 @@ export function CommandCenter() {
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" && results.length) {
+                  event.preventDefault()
+                  setActiveIndex((index) => (index + 1) % results.length)
+                } else if (event.key === "ArrowUp" && results.length) {
+                  event.preventDefault()
+                  setActiveIndex((index) => (index - 1 + results.length) % results.length)
+                } else if (event.key === "Enter" && results[activeIndex]) {
+                  event.preventDefault()
+                  const result = results[activeIndex]
+                  closeSearch()
+                  router.push(result.href)
+                }
+              }}
               placeholder="Search by name, SKU, order number or email..."
               aria-label="Search products, orders and customers"
               className="h-11 border-0 bg-muted/60 shadow-none focus-visible:ring-1"
@@ -156,16 +178,19 @@ export function CommandCenter() {
             {!query.trim() ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">Start typing to search across your workspace.</p>
             ) : results.length ? (
-              <div className="flex flex-col gap-1">
-                {results.map((result) => (
+              <div className="flex flex-col gap-1" role="listbox" aria-label="Search results">
+                {results.map((result, index) => (
                   <Link
                     key={`${result.type}-${result.id}`}
                     href={result.href}
+                    role="option"
+                    aria-selected={activeIndex === index}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onClick={closeSearch}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 outline-none transition-colors focus-visible:bg-muted ${activeIndex === index ? "bg-muted" : "hover:bg-muted"}`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      {result.type === "Product" ? <Package className="size-4" /> : result.type === "Order" ? <ShoppingCart className="size-4" /> : <Command className="size-4" />}
+                      {result.type === "Product" ? <Package className="size-4" /> : result.type === "Order" ? <ShoppingCart className="size-4" /> : <Users className="size-4" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{result.title}</span>
@@ -180,8 +205,8 @@ export function CommandCenter() {
             )}
           </div>
           <div className="flex items-center justify-between border-t bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
-            <span>Searches products, orders and customers</span>
-            <span>Press Esc to close</span>
+            <span>↑ ↓ to navigate · Enter to open</span>
+            <span>Esc to close</span>
           </div>
         </DialogContent>
       </Dialog>

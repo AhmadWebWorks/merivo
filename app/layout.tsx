@@ -8,19 +8,38 @@ import "./globals.css"
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" })
 
+const brandTitle = "Merivo — Business, in control."
+const brandDescription =
+  "A connected business workspace for products, inventory, orders, customers and insights."
+
 export const metadata: Metadata = {
   title: {
-    default: "Merivo — Business, in control.",
+    default: brandTitle,
     template: "%s · Merivo",
   },
-  description:
-    "Take control of your business with one connected workspace for products, inventory, orders, customers and insights.",
+  description: brandDescription,
   applicationName: "Merivo",
+  appleWebApp: {
+    capable: true,
+    title: "Merivo",
+    statusBarStyle: "black-translucent",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Merivo",
+    title: brandTitle,
+    description: brandDescription,
+  },
+  twitter: {
+    card: "summary",
+    title: brandTitle,
+    description: brandDescription,
+  },
 }
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0f24" },
   ],
 }

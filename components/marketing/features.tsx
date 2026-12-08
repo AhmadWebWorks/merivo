@@ -11,32 +11,32 @@ const features = [
   {
     icon: Package,
     title: "Product catalog",
-    body: "Organise every SKU with categories, pricing, costs and status. Search and filter thousands of items in a keystroke.",
+    body: "Organise SKUs with categories, pricing, costs and status. Search and filter your catalogue quickly.",
   },
   {
     icon: Boxes,
     title: "Inventory control",
-    body: "Live stock levels, reorder points and a full movement log. Low-stock items surface before they become a problem.",
+    body: "Current stock levels, reorder points and a movement log. Low-stock items surface before they become a problem.",
   },
   {
     icon: ShoppingCart,
     title: "Order management",
-    body: "Create orders, track fulfilment from pending to delivered, and keep stock in sync automatically.",
+    body: "Create and track orders from pending to delivered, with stock updates reflected across the workspace.",
   },
   {
     icon: Users,
     title: "Customer profiles",
-    body: "Retail, wholesale and VIP customers with lifetime value, order history and notes in one place.",
+    body: "Retail, wholesale and VIP customer profiles with lifetime value, order history and notes in one place.",
   },
   {
     icon: BarChart3,
     title: "Analytics that explain",
-    body: "Revenue trends, category mix and product performance — built from your real orders, not vanity counters.",
+    body: "Revenue trends, category mix and product performance — calculated from the orders recorded in your workspace.",
   },
   {
     icon: SlidersHorizontal,
     title: "Shaped to your business",
-    body: "Set your currency, alert thresholds and business profile. Merivo adapts to how you already work.",
+    body: "Set your currency, alert thresholds and business profile. Merivo adapts to how you organise your work.",
   },
 ]
 
@@ -50,8 +50,8 @@ export function Features() {
             Everything your operations depend on, connected.
           </h2>
           <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
-            Each module shares the same data. A new order updates stock, the
-            customer&apos;s history and your revenue figures — instantly.
+            Each module shares the same workspace data. A new order updates stock,
+            the customer&apos;s history and revenue figures together.
           </p>
         </div>
         <ul className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">

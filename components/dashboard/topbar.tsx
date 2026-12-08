@@ -33,10 +33,10 @@ export function Topbar() {
   const account = state?.settings.account
 
   return (
-    <header className="sticky top-0 z-30 flex h-[4.25rem] shrink-0 items-center gap-3 border-b border-border/80 bg-background/95 px-4 backdrop-blur-xl md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur-xl md:px-7">
       <SidebarTrigger className="-ml-1 rounded-lg" />
       <span aria-hidden="true" className="h-5 w-px bg-border/80" />
-      <p className="font-heading text-[13px] font-semibold tracking-tight">{current?.label ?? "Dashboard"}</p>
+      <p className="font-heading text-[13px] font-semibold tracking-[-0.01em]">{current?.label ?? "Dashboard"}</p>
       <Badge variant="secondary" className="ml-1 hidden rounded-md border border-border/70 bg-muted/70 px-2 text-[10px] font-medium tracking-wide text-muted-foreground sm:inline-flex">
         SAMPLE DATA
       </Badge>

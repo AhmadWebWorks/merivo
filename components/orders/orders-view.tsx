@@ -2,13 +2,17 @@
 
 import { useMemo, useState } from "react"
 import { Plus, ShoppingCart } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState, OrderStatusBadge, orderStatuses, PageHeader, PageSkeleton, Panel, SearchInput } from "@/components/dashboard/shared"
 import { TablePagination, usePagination } from "@/components/dashboard/table-pagination"
+import { updateOrderStatus } from "@/lib/actions"
 import { formatCurrency, formatDate } from "@/lib/format"
 import { useDemoState } from "@/lib/store"
+import type { OrderStatus } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { CreateOrderDialog } from "./create-order-dialog"
 import { OrderDetailsSheet } from "./order-details-sheet"
@@ -19,6 +23,8 @@ export function OrdersView() {
   const [status, setStatus] = useState("all")
   const [channel, setChannel] = useState("all")
   const [selected, setSelected] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkStatus, setBulkStatus] = useState<OrderStatus>("processing")
   const [creating, setCreating] = useState(false)
 
   const customerById = useMemo(() => new Map(state?.customers.map((c) => [c.id, c]) ?? []), [state])
@@ -44,6 +50,32 @@ export function OrdersView() {
   if (!state) return <PageSkeleton rows={8} />
   const currency = state.settings.preferences.currency
   const counts = Object.fromEntries(orderStatuses.map((s) => [s, state.orders.filter((o) => o.status === s).length]))
+  const visibleIds = pagination.pageItems.map((o) => o.id)
+  const selectedVisible = visibleIds.filter((id) => selectedIds.includes(id))
+  const allVisibleSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length
+
+  function toggleVisible(checked: boolean) {
+    setSelectedIds((current) => checked
+      ? [...new Set([...current, ...visibleIds])]
+      : current.filter((id) => !visibleIds.includes(id)))
+  }
+
+  function applyBulkStatus() {
+    const eligible = state.orders.filter((o) => selectedIds.includes(o.id) && o.status !== "cancelled")
+    if (!eligible.length) {
+      toast.error("No eligible orders selected", { description: "Cancelled orders cannot be updated." })
+      return
+    }
+    let updated = 0
+    for (const order of eligible) {
+      const result = updateOrderStatus(order.id, bulkStatus)
+      if (result.ok) updated += 1
+    }
+    toast.success(`${updated} order${updated === 1 ? "" : "s"} updated`, {
+      description: `Status changed to ${bulkStatus}.`,
+    })
+    setSelectedIds([])
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -96,6 +128,31 @@ export function OrdersView() {
           </Select>
         </div>
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-col gap-3 border-b border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <span className="tabular-nums">{selectedIds.length}</span>
+              selected
+              <button type="button" className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => setSelectedIds([])}>
+                Clear
+              </button>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Select value={bulkStatus} onValueChange={(value) => setBulkStatus(value as OrderStatus)}>
+                <SelectTrigger className="w-full sm:w-44" aria-label="Bulk order status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="processing">Mark processing</SelectItem>
+                  <SelectItem value="shipped">Mark shipped</SelectItem>
+                  <SelectItem value="delivered">Mark delivered</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button size="sm" onClick={applyBulkStatus}>Apply to selected</Button>
+            </div>
+          </div>
+        )}
+
         {filtered.length === 0 ? (
           <EmptyState
             icon={ShoppingCart}
@@ -108,7 +165,14 @@ export function OrdersView() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-4">Order</TableHead>
+                  <TableHead className="w-10 pl-4">
+                    <Checkbox
+                      aria-label="Select all orders on this page"
+                      checked={allVisibleSelected ? true : selectedVisible.length > 0 ? "indeterminate" : false}
+                      onCheckedChange={(checked) => toggleVisible(checked === true)}
+                    />
+                  </TableHead>
+                  <TableHead>Order</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead className="hidden md:table-cell">Date</TableHead>
                   <TableHead className="hidden lg:table-cell">Channel</TableHead>
@@ -119,9 +183,17 @@ export function OrdersView() {
               <TableBody>
                 {pagination.pageItems.map((o) => {
                   const c = customerById.get(o.customerId)
+                  const isChecked = selectedIds.includes(o.id)
                   return (
-                    <TableRow key={o.id} className="cursor-pointer" onClick={() => setSelected(o.id)}>
-                      <TableCell className="pl-4">
+                    <TableRow key={o.id} className="cursor-pointer" data-state={isChecked ? "selected" : undefined} onClick={() => setSelected(o.id)}>
+                      <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          aria-label={`Select order ${o.number}`}
+                          checked={isChecked}
+                          onCheckedChange={(checked) => setSelectedIds((current) => checked === true ? [...current, o.id] : current.filter((id) => id !== o.id))}
+                        />
+                      </TableCell>
+                      <TableCell>
                         <button
                           type="button"
                           className="font-mono text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"

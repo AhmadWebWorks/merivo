@@ -17,7 +17,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <p className="text-sm font-semibold text-sidebar-primary">Merivo</p>
         <div>
           <p className="font-heading text-4xl font-bold leading-tight text-balance">
-            Run your business. See the bigger picture.
+            Your business. In control.
           </p>
           <ul className="mt-10 flex flex-col gap-4">
             {highlights.map((h) => (

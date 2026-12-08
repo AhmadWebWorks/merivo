@@ -22,6 +22,8 @@ export function OrdersView() {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("all")
   const [channel, setChannel] = useState("all")
+  const [dateRange, setDateRange] = useState("all")
+  const [sort, setSort] = useState("newest")
   const [selected, setSelected] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkStatus, setBulkStatus] = useState<OrderStatus>("processing")
@@ -32,20 +34,30 @@ export function OrdersView() {
   const filtered = useMemo(() => {
     if (!state) return []
     const q = query.trim().toLowerCase()
-    return state.orders.filter((o) => {
-      const c = customerById.get(o.customerId)
-      return (
-        (status === "all" || o.status === status) &&
-        (channel === "all" || o.channel === channel) &&
-        (!q ||
-          o.number.toLowerCase().includes(q) ||
-          c?.name.toLowerCase().includes(q) ||
-          c?.company.toLowerCase().includes(q))
-      )
-    })
-  }, [state, query, status, channel, customerById])
+    const cutoff = dateRange === "all" ? null : Date.now() - Number(dateRange) * 24 * 60 * 60 * 1000
+    return state.orders
+      .filter((o) => {
+        const c = customerById.get(o.customerId)
+        return (
+          (status === "all" || o.status === status) &&
+          (channel === "all" || o.channel === channel) &&
+          (!cutoff || new Date(o.createdAt).getTime() >= cutoff) &&
+          (!q ||
+            o.number.toLowerCase().includes(q) ||
+            c?.name.toLowerCase().includes(q) ||
+            c?.company.toLowerCase().includes(q))
+        )
+      })
+      .sort((a, b) => sort === "oldest"
+        ? a.createdAt.localeCompare(b.createdAt)
+        : sort === "highest"
+          ? b.total - a.total
+          : sort === "lowest"
+            ? a.total - b.total
+            : b.createdAt.localeCompare(a.createdAt))
+  }, [state, query, status, channel, dateRange, sort, customerById])
 
-  const pagination = usePagination(filtered, 12, `${query}|${status}|${channel}`)
+  const pagination = usePagination(filtered, 12, `${query}|${status}|${channel}|${dateRange}|${sort}`)
 
   if (!state) return <PageSkeleton rows={8} />
   const currency = state.settings.preferences.currency
@@ -115,17 +127,41 @@ export function OrdersView() {
       <Panel>
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput value={query} onChange={setQuery} label="Search orders" placeholder="Order number or customer" />
-          <Select value={channel} onValueChange={setChannel}>
-            <SelectTrigger className="w-full sm:w-40" aria-label="Filter by channel">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All channels</SelectItem>
-              <SelectItem value="online">Online</SelectItem>
-              <SelectItem value="wholesale">Wholesale</SelectItem>
-              <SelectItem value="in-store">In-store</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Select value={channel} onValueChange={setChannel}>
+              <SelectTrigger className="w-full sm:w-36" aria-label="Filter by channel">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All channels</SelectItem>
+                <SelectItem value="online">Online</SelectItem>
+                <SelectItem value="wholesale">Wholesale</SelectItem>
+                <SelectItem value="in-store">In-store</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={dateRange} onValueChange={setDateRange}>
+              <SelectTrigger className="w-full sm:w-36" aria-label="Filter by date">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any time</SelectItem>
+                <SelectItem value="7">Last 7 days</SelectItem>
+                <SelectItem value="30">Last 30 days</SelectItem>
+                <SelectItem value="90">Last 90 days</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger className="col-span-2 w-full sm:col-span-1 sm:w-40" aria-label="Sort orders">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+                <SelectItem value="highest">Highest total</SelectItem>
+                <SelectItem value="lowest">Lowest total</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {selectedIds.length > 0 && (
@@ -158,7 +194,7 @@ export function OrdersView() {
             icon={ShoppingCart}
             title="No orders found"
             description={state.orders.length ? "No orders match the current filters." : "Orders you create will appear here."}
-            action={<Button variant="outline" onClick={() => { setQuery(""); setStatus("all"); setChannel("all") }}>Clear filters</Button>}
+            action={<Button variant="outline" onClick={() => { setQuery(""); setStatus("all"); setChannel("all"); setDateRange("all"); setSort("newest"); setSelectedIds([]) }}>Clear filters</Button>}
           />
         ) : (
           <>

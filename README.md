@@ -62,6 +62,24 @@ Its intended distinction is the combination of:
 
 These are product goals and design choices, not claims of market leadership or independently measured performance.
 
+### Competitor benchmark notes
+
+This is a scope and positioning comparison, not a claim that Merivo currently matches these products feature-for-feature.
+
+| Reference product | Established strength observed | Merivo's current response |
+| --- | --- | --- |
+| Shopify Admin | Commerce-centred back office for orders, fulfilment, inventory, returns and store operations | Keep the order-to-stock relationship central, with a simpler standalone business workspace |
+| Zoho Inventory | Deeper inventory operations such as multi-warehouse stock, item tracking, purchasing, shipping and integrations | Focus the current product on understandable product, stock and order workflows before expanding into advanced warehouse operations |
+| Odoo | Broad modular business suite spanning sales, CRM, finance, inventory and other business functions | Resist becoming a sprawling ERP; keep the first experience focused on the connected operational essentials |
+| Linear (interface reference) | Strong information hierarchy, fast navigation and focused interaction patterns | Use restrained visual language and keyboard-friendly navigation without copying its product identity |
+
+Benchmark references:
+- Shopify Admin and order operations: https://help.shopify.com/en/manual/shopify-admin and https://help.shopify.com/en/manual/fulfillment/managing-orders
+- Zoho Inventory capabilities: https://www.zoho.com/us/inventory/features/
+- Odoo application breadth: https://www.odoo.com/page/all-apps
+
+The practical differentiation to protect is focus: one approachable workspace for the essential daily operating loop—products, inventory, orders, customers and the insight connecting them. Advanced integrations, multi-warehouse operations, accounting and automation should be deliberate future decisions, not implied current capabilities.
+
 ## Technology
 
 - Next.js 16

@@ -47,9 +47,22 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-border">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted-foreground sm:px-6">
-          © {new Date().getFullYear()} Merivo. Product in early development — all figures shown are sample data.
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <p className="text-xs text-muted-foreground">
+            © {new Date().getFullYear()} Merivo. Product in early development — all figures shown are sample data.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Designed &amp; developed by{" "}
+            <a
+              href="https://ahmadwebworks.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground transition-colors hover:text-primary"
+            >
+              Ahmad WebWorks
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   )

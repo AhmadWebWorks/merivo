@@ -9,14 +9,14 @@ export function Hero() {
       <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 text-center sm:px-6 md:pt-24">
         <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
           <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-          Business operations platform
+          BUSINESS OPERATIONS, CONNECTED
         </p>
         <h1
           id="hero-title"
           className="max-w-3xl text-4xl font-extrabold leading-[1.05] text-balance sm:text-5xl md:text-6xl"
         >
-          Run your business.{" "}
-          <span className="text-primary">See the bigger picture.</span>
+          Your business.{" "}
+          <span className="text-primary">In control.</span>
         </h1>
         <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
           Merivo brings products, inventory, orders and customers into one calm

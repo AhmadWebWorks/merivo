@@ -17,9 +17,12 @@ export interface NavItem {
 
 export const dashboardNav: { label: string; items: NavItem[] }[] = [
   {
-    label: "Workspace",
+    label: "Business",
+    items: [{ href: "/dashboard", label: "Overview", icon: LayoutDashboard }],
+  },
+  {
+    label: "Operations",
     items: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard/orders", label: "Orders", icon: ShoppingCart },
       { href: "/dashboard/products", label: "Products", icon: Package },
       { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },

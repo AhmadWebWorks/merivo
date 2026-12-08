@@ -34,7 +34,7 @@ export const dashboardNav: { label: string; items: NavItem[] }[] = [
     items: [{ href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 }],
   },
   {
-    label: "Account",
+    label: "Workspace",
     items: [{ href: "/dashboard/settings", label: "Settings", icon: Settings }],
   },
 ]

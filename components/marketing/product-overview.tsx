@@ -9,7 +9,7 @@ const panels = [
     label: "Orders",
     title: "From checkout to doorstep, without the spreadsheet.",
     points: [
-      "Create orders against live stock — overselling is blocked",
+      "Create orders against available stock — overselling is blocked",
       "Move orders through pending, processing, shipped and delivered",
       "Cancelling an order returns its units to inventory",
     ],
@@ -31,7 +31,7 @@ const panels = [
     label: "Analytics",
     title: "The bigger picture, in plain numbers.",
     points: [
-      "Revenue, orders and profit trends across 3, 6 or 12 months",
+      "Revenue, orders and estimated gross-profit trends across 7 days, 30 days, 6 months or 12 months",
       "Category mix and channel split at a glance",
       "Product performance ranked by revenue, units and margin",
     ],
@@ -150,19 +150,15 @@ function AnalyticsVisual() {
       <p className="text-xs font-semibold text-muted-foreground">Revenue by category · sample</p>
       <div className="mt-4 flex h-3 overflow-hidden rounded-full">
         {mix.map((m, i) => (
-          <div
-            key={m.label}
-            style={{ width: `${m.value}%`, opacity: 1 - i * 0.17 }}
-            className="h-full bg-primary"
-          />
+          <div key={m.label} className={`h-full ${["bg-primary", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][i]}`} style={{ width: `${m.value}%` }} />
         ))}
       </div>
-      <ul className="mt-5 grid grid-cols-2 gap-3">
+      <ul className="mt-4 grid grid-cols-2 gap-2">
         {mix.map((m, i) => (
-          <li key={m.label} className="flex items-center gap-2 text-sm">
-            <span className="size-2.5 rounded-sm bg-primary" style={{ opacity: 1 - i * 0.17 }} />
-            <span className="text-muted-foreground">{m.label}</span>
-            <span className="ml-auto font-semibold tabular-nums">{m.value}%</span>
+          <li key={m.label} className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className={`size-2 rounded-sm ${["bg-primary", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][i]}`} />
+            <span>{m.label}</span>
+            <span className="ml-auto tabular-nums">{m.value}%</span>
           </li>
         ))}
       </ul>

@@ -56,6 +56,31 @@ Vercel has the following public configuration in Development, Preview and Produc
 
 These are publishable client configuration values, not service-role secrets. RLS is the security boundary. Never add a Supabase secret/service-role key to a `NEXT_PUBLIC_*` variable or browser bundle.
 
+## Authentication implementation branch
+
+The draft PR `phase-3/auth-foundation` adds:
+
+- Pinned `@supabase/ssr@0.12.7` and `@supabase/supabase-js@2.114.0` dependencies.
+- Browser and request-scoped server clients using cookie-backed PKCE sessions.
+- Next.js 16 `proxy.ts` refresh and route protection for `/workspace`.
+- Real email/password sign-up and sign-in.
+- Auth callback and email-confirmation landing page.
+- Password recovery and password update screens.
+- Authenticated `/workspace` reads profile, membership and workspace data through RLS.
+- `/dashboard` remains the sample-data demo and is not used as a real user's workspace.
+
+Preview build: READY at `https://merivo-pw21-1dbsw1v0k-ahmadwebworks.vercel.app` (commit `07db529`).
+
+### Supabase Auth URL configuration still required
+
+In Supabase Dashboard → Authentication → URL Configuration:
+
+- Set Site URL to `https://merivo-pw21.vercel.app`.
+- Add `https://merivo-pw21.vercel.app/auth/callback` to Redirect URLs.
+- Add `https://merivo-pw21-git-phase-3-auth-foundation-ahmadwebworks.vercel.app/auth/callback` to Redirect URLs for preview testing.
+
+The preview build has not been used to create a real account. Do not consider email confirmation or password recovery live-tested until these URLs are saved and a test account completes both flows.
+
 ## Remaining Phase 3 implementation
 
 1. Add the supported Supabase SSR/client packages and session handling to the Next.js app.

@@ -10,6 +10,7 @@ import { Info, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FormField } from "@/components/form-field"
+import { createClient } from "@/lib/supabase/client"
 
 const signInSchema = z.object({
   email: z.email("Enter a valid email address."),
@@ -32,12 +33,51 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   })
   const { errors, isSubmitting } = form.formState
 
-  async function onSubmit() {
-    await new Promise((r) => setTimeout(r, 600))
-    toast.success(isSignUp ? "Demo workspace ready" : "Signed in to the demo", {
-      description: "Authentication is not connected yet — you're exploring with sample data.",
+  async function onSubmit(values: SignUpValues) {
+    const supabase = createClient()
+
+    if (isSignUp) {
+      const { data, error } = await supabase.auth.signUp({
+        email: values.email,
+        password: values.password,
+        options: {
+          data: {
+            full_name: values.name.trim(),
+            business_name: values.business.trim(),
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/workspace`,
+        },
+      })
+
+      if (error) {
+        toast.error("We couldn't create your account", { description: error.message })
+        return
+      }
+
+      if (!data.session) {
+        router.push(`/check-email?email=${encodeURIComponent(values.email)}`)
+        return
+      }
+
+      toast.success("Your Merivo workspace is ready")
+      router.push("/workspace")
+      router.refresh()
+      return
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: values.email,
+      password: values.password,
     })
-    router.push("/dashboard")
+
+    if (error) {
+      toast.error("Unable to sign in", { description: error.message })
+      return
+    }
+
+    toast.success("Welcome back")
+    router.push("/workspace")
+    router.refresh()
   }
 
   return (
@@ -54,7 +94,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       <div className="flex gap-3 rounded-lg border border-border bg-secondary p-3 text-sm text-secondary-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         <p>
-          Demo mode: any valid details will open the sample workspace. No account is created.
+          Your account and workspace are securely stored in Merivo. Want to explore first?{" "}
+          <Link href="/dashboard" className="font-medium underline underline-offset-4">Open the sample demo</Link>.
         </p>
       </div>
 
@@ -82,6 +123,11 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             {...form.register("password")}
           />
         </FormField>
+        {!isSignUp && (
+          <div className="-mt-2 text-right">
+            <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
+          </div>
+        )}
         <Button type="submit" size="lg" className="mt-2 h-11" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
           {isSignUp ? "Create workspace" : "Sign in"}

@@ -205,7 +205,7 @@ export function KpiCard({
     <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.025)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_8px_24px_rgba(15,23,42,0.045)] sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon className="size-4" aria-hidden="true" />
         </span>
       </div>

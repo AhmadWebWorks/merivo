@@ -53,6 +53,7 @@ begin
   end if;
 
   if p_workspace_id is null or p_subscription_id is null or length(trim(p_subscription_id)) = 0
+     or p_status is null
      or p_status not in ('trialing', 'active', 'past_due', 'paused', 'canceled') then
     raise exception 'Paddle subscription data is incomplete or invalid' using errcode = '22023';
   end if;
@@ -127,7 +128,7 @@ comment on function public.merivo_process_paddle_subscription_event(
 -- transaction functions remain responsible for writes.
 revoke insert, update, delete, truncate, references, trigger
 on public.order_items, public.stock_movements
-from anon, authenticated;
+from public, anon, authenticated;
 
 -- Stock may only be changed through the atomic inventory/order workflows.
 revoke update (stock) on public.products from anon, authenticated;

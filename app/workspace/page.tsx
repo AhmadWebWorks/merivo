@@ -63,7 +63,7 @@ export default async function WorkspacePage() {
 
           <section className="mt-8 rounded-2xl border border-border bg-card p-6">
             <h2 className="font-semibold">Your workspace is connected</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Products and customers can now be saved to your secured database workspace. Orders and inventory workflows are being connected next. Your sample demo remains separate and never appears as your business data.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Products, customers, orders and inventory now use your secured workspace database. Orders reserve stock atomically, and inventory adjustments are recorded in a movement ledger. Your sample demo remains separate and never appears as your business data.</p>
             <div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link href="/workspace/products">Manage products</Link></Button><Button asChild variant="outline"><Link href="/workspace/customers">Manage customers</Link></Button><Button asChild variant="ghost"><Link href="/dashboard">Explore sample demo <ArrowUpRight className="ml-2 size-4" /></Link></Button></div>
           </section>
         </>

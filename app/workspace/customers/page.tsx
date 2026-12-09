@@ -17,9 +17,19 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id,role").eq("user_id", user.id).order("created_at").limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
   const canDelete = membership.role === "owner" || membership.role === "admin"
-  const { data: customers, error } = await supabase.from("customers")
-    .select("id,name,email,phone,company,city,country,segment,notes,created_at")
-    .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false })
+  const [{ data: customers, error }, { data: customerOrders }] = await Promise.all([
+    supabase.from("customers").select("id,name,email,phone,company,city,country,segment,notes,created_at")
+      .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }),
+    supabase.from("orders").select("customer_id,total,status").eq("workspace_id", membership.workspace_id),
+  ])
+  const customerStats = new Map<string, { count: number; spent: number }>()
+  for (const order of customerOrders ?? []) {
+    if (!order.customer_id || order.status === "cancelled") continue
+    const stats = customerStats.get(order.customer_id) ?? { count: 0, spent: 0 }
+    stats.count += 1
+    stats.spent += Number(order.total)
+    customerStats.set(order.customer_id, stats)
+  }
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · Relationships</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Customers</h1><p className="mt-2 text-sm text-muted-foreground">A private customer directory for your business.</p></div><Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4"/>Overview</Link></Button></div>
@@ -31,7 +41,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="overflow-hidden rounded-2xl border border-border bg-card"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><h2 className="font-semibold">Customer directory</h2><p className="text-xs text-muted-foreground">{customers?.length ?? 0} saved customers</p></div><ContactRound className="size-5 text-muted-foreground"/></div>
           {customers?.length ? <div className="divide-y divide-border">{customers.map(customer=><article key={customer.id} className="px-5 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{customer.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{[customer.company,customer.email,customer.phone].filter(Boolean).join(" · ") || "No contact details"}</p><p className="mt-1 text-xs text-muted-foreground">{[customer.city,customer.country].filter(Boolean).join(", ") || "Location not added"}</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs capitalize text-muted-foreground">{customer.segment}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{customer.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{[customer.company,customer.email,customer.phone].filter(Boolean).join(" · ") || "No contact details"}</p><p className="mt-1 text-xs text-muted-foreground">{[customer.city,customer.country].filter(Boolean).join(", ") || "Location not added"}</p><p className="mt-1 text-xs text-muted-foreground">{customerStats.get(customer.id)?.count ?? 0} orders · Lifetime spend {Number(customerStats.get(customer.id)?.spent ?? 0).toFixed(2)}</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs capitalize text-muted-foreground">{customer.segment}</span></div>
             <details className="mt-3"><summary className="w-fit cursor-pointer text-xs font-medium text-primary">Edit customer</summary>
               <form action={updateCustomer} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="id" value={customer.id}/>

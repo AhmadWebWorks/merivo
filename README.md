@@ -40,15 +40,16 @@ The marketing site introduces the product in this order: hero, capabilities, pro
 3. **Operator-first:** optimise for everyday business tasks, not decorative dashboards.
 4. **Honest product communication:** clearly label sample data and unfinished integrations; never imply a feature is live when it is only a preview.
 
-## Current demo boundaries
+## Demo and authenticated workspace
 
-- The dashboard currently runs as a browser-based demo with sample data stored locally in the visitor's browser.
-- Sign-in and account creation are demonstration flows only. They do not create or authenticate real accounts.
+- `/dashboard` is a separate public sample-data demo. Its records are local to the visitor's browser and are never treated as a real business workspace.
+- `/sign-in` and `/get-started` use Supabase email/password authentication. New registrations must confirm their email before a workspace is provisioned; login never falls back to the demo.
+- `/workspace` and its modules use the signed-in user's tenant-scoped Supabase data.
+- Products and customers can be created in the authenticated workspace.
+- Inventory adjustments and order creation/status transitions use database transactions that update stock and movement history together.
 - The marketing contact form is a preview and does not send or store messages.
 - Currency preferences control currency formatting/display. They do not perform live foreign-exchange conversion.
-- Analytics and operational figures in the demo are derived from the sample or locally entered workspace records.
-
-These boundaries are intentional until the authenticated, persistent backend phase is implemented.
+- The demo's analytics and operational figures are derived from sample or locally entered demo records.
 
 ## Differentiation
 

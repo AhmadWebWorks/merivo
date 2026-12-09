@@ -35,7 +35,7 @@ export function Contact() {
       "Message:",
       values.message,
     ].join("\n"))
-    window.location.href = `mailto:ahmadhassankha79@gmail.com?subject=${subject}&body=${body}`
+    window.location.href = `mailto:contact@ahmadwebworks.dev?subject=${subject}&body=${body}`
   }
 
   return (
@@ -56,7 +56,7 @@ export function Contact() {
               </span>
               <div>
                 <dt className="text-sm font-semibold">Email the Merivo team</dt>
-                <dd className="text-sm text-muted-foreground"><a className="underline underline-offset-4 hover:text-foreground" href="mailto:ahmadhassankha79@gmail.com">ahmadhassankha79@gmail.com</a></dd>
+                <dd className="text-sm text-muted-foreground"><a className="underline underline-offset-4 hover:text-foreground" href="mailto:contact@ahmadwebworks.dev">contact@ahmadwebworks.dev</a></dd>
               </div>
             </div>
             <div className="flex gap-4">

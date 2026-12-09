@@ -209,6 +209,9 @@ export async function deleteProduct(formData: FormData) {
   if (!id) redirect("/workspace/products?error=validation")
   const { supabase, workspaceId, role } = await getOwnedWorkspace()
   if (!["owner","admin"].includes(role)) redirect("/workspace/products?error=permission")
+  const { data: product } = await supabase.from("products").select("stock").eq("id", id).eq("workspace_id", workspaceId).maybeSingle()
+  if (!product) redirect("/workspace/products?error=delete")
+  if (product.stock > 0) redirect("/workspace/products?error=stock")
   const { data: openOrders } = await supabase.from("orders").select("id")
     .eq("workspace_id", workspaceId).in("status", ["pending", "processing"])
   if (openOrders?.length) {

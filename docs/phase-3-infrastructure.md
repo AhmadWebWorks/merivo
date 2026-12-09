@@ -39,7 +39,7 @@ Security properties verified against the live project:
 - Anonymous Data API table, sequence and function privileges have been revoked.
 - Direct authenticated writes to orders, order items and stock movements are revoked. Product stock cannot be updated directly.
 - Atomic operations are exposed through SECURITY INVOKER public RPC wrappers that call explicitly authenticated SECURITY DEFINER implementations in the private schema.
-- Security advisor currently returns no findings. Performance advisor reports only informational unused indexes on the empty database; health advisor returns no findings.
+- Security advisor reports no RLS/function exposure findings. It does report **Leaked Password Protection Disabled**: the Supabase project does not have the paid-plan leaked-password screening feature enabled. Do not upgrade or add a paid service without owner approval; the app enforces an 8-character minimum and email verification. Performance advisor reports only informational unused indexes on the empty database; health advisor returns no findings.
 
 ## Connected workspace operations
 
@@ -50,7 +50,7 @@ Security properties verified against the live project:
 - Orders: create an order with up to three product lines in the current UI; the database RPC supports up to 100 lines. Stock availability is locked and checked, order items are recorded, and stock is reserved in one transaction.
 - Order lifecycle: pending → processing → shipped → delivered; pending/processing orders may be cancelled, with stock restored atomically. Invalid transitions are rejected.
 - Analytics: workspace revenue, order counts, average order value, six-month revenue trend, top products and inventory cost value are calculated from real database records.
-- Settings: owners/admins can update business name, default currency (45 supported ISO currency codes) and timezone; users can update their profile display name.
+- Settings: owners/admins can atomically update business name, default currency (45 supported ISO currency codes), timezone and profile display name.
 - Activity log entries are recorded for inventory and order actions.
 
 ## Migrations

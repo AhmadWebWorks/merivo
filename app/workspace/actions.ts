@@ -37,7 +37,7 @@ export async function createProduct(formData: FormData) {
   const { error } = await supabase.from("products").insert({
     workspace_id: workspaceId,
     name,
-    sku,
+    sku: sku || null,
     category_name: categoryName,
     description,
     price,
@@ -70,7 +70,7 @@ export async function createCustomer(formData: FormData) {
   const { error } = await supabase.from("customers").insert({
     workspace_id: workspaceId,
     name,
-    email,
+    email: email || null,
     phone,
     company,
     city,

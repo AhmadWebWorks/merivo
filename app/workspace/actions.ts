@@ -42,7 +42,6 @@ export async function createProduct(formData: FormData) {
     description,
     price,
     cost,
-    stock: 0,
     reorder_level: 0,
     status: "active",
   })

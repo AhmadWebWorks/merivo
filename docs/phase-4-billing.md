@@ -8,12 +8,23 @@
 
 ## Database foundation
 - `workspace_subscriptions` stores the server-side plan and Paddle subscription mirror.
-- `billing_webhook_events` stores event IDs for idempotent webhook processing.
+- `billing_webhook_events` stores event IDs and raw event payloads for idempotent webhook processing.
 - Database triggers enforce the Free product and user limits, including concurrent inserts.
+- Premium entitlements are active only while the subscription status is `active` or `trialing`; `past_due`, `paused`, and `canceled` fail closed to Free limits.
 - Client sessions can read their workspace subscription but cannot write subscription state or webhook records.
+- Authenticated clients cannot directly write order lines or stock history, and cannot update product stock. These writes use the trusted transactional workflows.
+
+## Webhook processing
+- The Edge Function verifies Paddle's signature against the unmodified request body.
+- The service-role-only `merivo_process_paddle_subscription_event` database function records and processes each event in one transaction.
+- The event row is locked while processing, preventing concurrent duplicate deliveries from applying twice.
+- Older events are recorded but ignored when a newer subscription event is already applied.
+- Events for a superseded subscription are ignored, except a new `subscription.created` event can replace a canceled, paused, or past-due subscription.
+- Processing failures return HTTP 500 so Paddle can retry; successful and ignored events are marked processed.
+- Supported lifecycle events: `subscription.created`, `subscription.updated`, and `subscription.canceled`. Unknown events are safely recorded and ignored.
 
 ## Supabase Edge Function secrets
-Set these in Supabase Dashboard → Project Settings → Edge Functions → Secrets (or the Edge Functions secrets page):
+Set these in Supabase Dashboard → Project Settings → Edge Functions → Secrets:
 
 - `PADDLE_API_KEY`: Paddle sandbox API key while testing.
 - `PADDLE_PREMIUM_MONTHLY_PRICE_ID`: Paddle monthly recurring Premium price ID (starts with `pri_`).
@@ -32,13 +43,11 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 6. Add the sandbox API key and set `PADDLE_ENVIRONMENT=sandbox`.
 7. Test a checkout and lifecycle changes with Paddle's sandbox/simulator before switching to live.
 
-## Security model
+## Security and entitlement model
 - Checkout requires a valid Supabase user and an owner membership.
 - Paddle API credentials stay in Supabase Edge Function secrets; the browser never receives them.
-- The webhook verifies `Paddle-Signature` against the unmodified request body before parsing or writing data.
-- Duplicate event IDs are ignored after successful processing.
-- The webhook is the source of truth for Premium activation and lifecycle changes. A browser redirect never upgrades an account.
-- Premium access is treated as active only for `active` or `trialing` provider statuses. Past-due, paused, and canceled subscriptions do not bypass Free limits.
-
-## Current boundary
-The monthly price amount, Paddle product/price, seller approval, and live credentials must be configured in the Paddle account. No live payment has been enabled by this code.
+- Database RLS enforces workspace membership for tenant data and owner/admin roles for restricted category, deletion, and workspace-settings actions.
+- Transactional order lines and stock movement history are read-only to authenticated clients; atomic database functions perform the writes.
+- Product stock cannot be directly updated by authenticated clients; stock changes use the inventory/order transaction functions.
+- Product and member caps are enforced inside database triggers, not only in the UI.
+- Only the owner can start checkout. Subscription rows are readable by workspace members but writable only by trusted server-side code.

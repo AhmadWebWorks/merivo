@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
-import { Info, Loader2, Mail, MessageSquare } from "lucide-react"
+import { Mail, MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,13 +24,19 @@ export function Contact() {
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", company: "", message: "" },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors } = form.formState
 
-  async function onSubmit() {
-    await new Promise((r) => setTimeout(r, 700))
-    toast.info("Contact form preview", {
-      description: "Your message has not been sent. Message delivery will be connected in a later phase.",
-    })
+  function onSubmit(values: Values) {
+    const subject = encodeURIComponent(`Merivo enquiry from ${values.name}`)
+    const body = encodeURIComponent([
+      `Name: ${values.name}`,
+      `Email: ${values.email}`,
+      `Company: ${values.company || "Not provided"}`,
+      "",
+      "Message:",
+      values.message,
+    ].join("\\n"))
+    window.location.href = `mailto:ahmadhassankha79@gmail.com?subject=${subject}&body=${body}`
   }
 
   return (
@@ -73,8 +79,8 @@ export function Contact() {
           className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6 shadow-sm md:p-8"
         >
           <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <p>This is a preview form. It validates your entries but does not send or store your message.</p>
+            <Mail className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <p>Submit to open your email app with your message addressed to the Merivo team. Nothing is stored on this website.</p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <FormField id="contact-name" label="Name" error={errors.name?.message}>

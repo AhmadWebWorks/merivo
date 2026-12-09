@@ -5,6 +5,8 @@ const links = [
   { href: "/workspace", label: "Overview" },
   { href: "/workspace/products", label: "Products" },
   { href: "/workspace/customers", label: "Customers" },
+  { href: "/workspace/orders", label: "Orders" },
+  { href: "/workspace/inventory", label: "Inventory" },
 ]
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {

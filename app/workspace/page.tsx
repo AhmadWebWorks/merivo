@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, Boxes, ContactRound, LogOut, Package, ShoppingCart, ShieldCheck } from "lucide-react"
+import { ArrowUpRight, Boxes, ContactRound, CreditCard, LogOut, Package, ShoppingCart, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { signOut } from "./sign-out"
@@ -47,7 +47,10 @@ export default async function WorkspacePage() {
           <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Welcome, {profile?.full_name || user.email}</h1>
           <p className="mt-2 text-sm text-muted-foreground">A private operating space for your business.</p>
         </div>
-        <form action={signOut}><Button variant="outline" size="sm" type="submit"><LogOut className="mr-2 size-4" />Sign out</Button></form>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm"><Link href="/workspace/billing"><CreditCard className="mr-2 size-4"/>Plan & billing</Link></Button>
+          <form action={signOut}><Button variant="outline" size="sm" type="submit"><LogOut className="mr-2 size-4" />Sign out</Button></form>
+        </div>
       </div>
 
       {workspace ? (

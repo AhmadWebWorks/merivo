@@ -34,7 +34,7 @@ export function Contact() {
       "",
       "Message:",
       values.message,
-    ].join("\\n"))
+    ].join("\n"))
     window.location.href = `mailto:ahmadhassankha79@gmail.com?subject=${subject}&body=${body}`
   }
 

@@ -47,8 +47,7 @@ export function Contact() {
             Talk to the team behind Merivo.
           </h2>
           <p className="mt-4 max-w-md leading-relaxed text-pretty text-muted-foreground">
-            Questions about the product or early access? Use the form to preview
-            the contact experience. Message delivery is not connected yet.
+            Questions about the product or early access? Send a message directly to the Merivo team. Your email app will open with the details you provide.
           </p>
           <dl className="mt-8 flex flex-col gap-5">
             <div className="flex gap-4">
@@ -56,8 +55,8 @@ export function Contact() {
                 <Mail className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <dt className="text-sm font-semibold">Message delivery</dt>
-                <dd className="text-sm text-muted-foreground">Coming in a later product phase</dd>
+                <dt className="text-sm font-semibold">Email the Merivo team</dt>
+                <dd className="text-sm text-muted-foreground"><a className="underline underline-offset-4 hover:text-foreground" href="mailto:ahmadhassankha79@gmail.com">ahmadhassankha79@gmail.com</a></dd>
               </div>
             </div>
             <div className="flex gap-4">
@@ -95,10 +94,7 @@ export function Contact() {
           <FormField id="contact-message" label="Message" error={errors.message?.message}>
             <Textarea id="contact-message" rows={5} aria-invalid={!!errors.message} {...form.register("message")} />
           </FormField>
-          <Button type="submit" size="lg" className="h-11" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {isSubmitting ? "Checking…" : "Preview message"}
-          </Button>
+          <Button type="submit" size="lg" className="h-11">Send message by email</Button>
         </form>
       </div>
     </section>

@@ -160,3 +160,7 @@ alter table public."products" enable row level security;
 alter table public."stock_movements" enable row level security;
 alter table public."workspace_memberships" enable row level security;
 alter table public."workspaces" enable row level security;
+
+-- Explicit Data API grants; anonymous access is revoked in a later hardening migration.
+grant usage on schema public to anon, authenticated;
+grant all privileges on all tables in schema public to anon, authenticated;

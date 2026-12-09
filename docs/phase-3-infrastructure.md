@@ -56,11 +56,36 @@ Vercel has the following public configuration in Development, Preview and Produc
 
 These are publishable client configuration values, not service-role secrets. RLS is the security boundary. Never add a Supabase secret/service-role key to a `NEXT_PUBLIC_*` variable or browser bundle.
 
+## Authentication implementation branch
+
+The draft PR `phase-3/auth-foundation` adds:
+
+- Pinned `@supabase/ssr@0.12.7` and `@supabase/supabase-js@2.114.0` dependencies.
+- Browser and request-scoped server clients using cookie-backed PKCE sessions.
+- Next.js 16 `proxy.ts` refresh and route protection for `/workspace`.
+- Real email/password sign-up and sign-in; signup requires an email-confirmation round trip.
+- Auth callback and email-confirmation landing page.
+- Password recovery and password update screens.
+- Authenticated `/workspace` reads profile, membership and workspace data through RLS.
+- `/dashboard` remains the sample-data demo and is not used as a real user's workspace.
+
+Preview build: READY at `https://merivo-pw21-1dbsw1v0k-ahmadwebworks.vercel.app` (commit `07db529`).
+
+### Required Supabase email verification setting
+
+The production and preview callback URLs have been added by the project owner.
+
+In Supabase Dashboard → Authentication → Providers → Email, enable **Confirm email**. This setting must remain enabled. The signup UI refuses to keep a session returned immediately after signup, and the database bootstrap trigger now provisions a profile/workspace only when `auth.users.email_confirmed_at` becomes non-null.
+
+The trigger runs on signup for already-confirmed users and on the transition from unconfirmed to confirmed. Unverified registrations do not receive a Merivo workspace or membership. Supabase Auth also enforces unique email identities; confirmation proves access to the mailbox. This does not by itself prevent someone from owning multiple separate email addresses.
+
+Do not consider the verification flow fully tested until an actual signup email is received, the link is completed, and the user can then sign in.
+
 ## Remaining Phase 3 implementation
 
 1. Add the supported Supabase SSR/client packages and session handling to the Next.js app.
 2. Replace the demo-only sign-up/sign-in simulation with real Supabase Auth.
-3. Keep the existing sample-data experience available at a clearly labelled Demo route.
+3. Keep the existing sample-data experience available at a clearly labelled Demo route, independent of authentication.
 4. Build authenticated workspace data access and map existing TypeScript models to database records.
 5. Move all business mutations to validated, tenant-scoped operations; order creation/status changes must update stock transactionally.
 6. Add account recovery, email verification and logout/session expiry handling.

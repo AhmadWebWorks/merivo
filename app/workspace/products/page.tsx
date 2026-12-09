@@ -17,9 +17,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id,role").eq("user_id", user.id).order("created_at").limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
   const canDelete = membership.role === "owner" || membership.role === "admin"
-  const { data: products, error } = await supabase.from("products")
+  const [{ data: products, error }, { data: workspace }] = await Promise.all([supabase.from("products")
     .select("id,name,sku,category_name,price,cost,stock,reorder_level,status,description,created_at")
-    .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false })
+    .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }), supabase.from("workspaces").select("currency").eq("id", membership.workspace_id).maybeSingle()])
+  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: workspace?.currency ?? "USD", maximumFractionDigits: 2 }).format(value)
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · Operations</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Products</h1><p className="mt-2 text-sm text-muted-foreground">Your secured product catalogue. Stock is managed separately through inventory.</p></div><Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4"/>Overview</Link></Button></div>
@@ -32,7 +33,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
         <section className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="flex items-center justify-between border-b border-border px-5 py-4"><div><h2 className="font-semibold">Product catalogue</h2><p className="text-xs text-muted-foreground">{products?.length ?? 0} saved products</p></div><Package className="size-5 text-muted-foreground"/></div>
           {products?.length ? <div className="divide-y divide-border">{products.map(product=><article key={product.id} className="px-5 py-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.sku || "No SKU"} · {product.category_name || "Uncategorised"} · Stock {product.stock}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{Number(product.price).toFixed(2)}</p><p className="text-xs capitalize text-muted-foreground">{product.status}</p></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.sku || "No SKU"} · {product.category_name || "Uncategorised"} · Stock {product.stock}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{money(Number(product.price))}</p><p className="text-xs capitalize text-muted-foreground">{product.status}</p></div></div>
             <details className="mt-3"><summary className="w-fit cursor-pointer text-xs font-medium text-primary">Edit product details</summary>
               <form action={updateProduct} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="id" value={product.id}/>

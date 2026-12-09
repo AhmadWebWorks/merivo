@@ -54,14 +54,17 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         return
       }
 
-      if (!data.session) {
-        router.push(`/check-email?email=${encodeURIComponent(values.email)}`)
+      if (data.session) {
+        // A session immediately after signup means email confirmation is disabled.
+        // Never allow registration to bypass the verification gate.
+        await supabase.auth.signOut()
+        toast.error("Email verification is required", {
+          description: "This workspace requires confirmed email addresses. Please contact support if this message persists.",
+        })
         return
       }
 
-      toast.success("Your Merivo workspace is ready")
-      router.push("/workspace")
-      router.refresh()
+      router.push(`/check-email?email=${encodeURIComponent(values.email)}`)
       return
     }
 

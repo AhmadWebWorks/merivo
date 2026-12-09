@@ -44,11 +44,13 @@ Security properties verified against the live project:
 ## Connected workspace operations
 
 - Overview: reads real workspace identity, role and database counts.
-- Products: create and view products; optional SKU is supported.
-- Customers: create and view customers; optional email is supported.
+- Products: create, view and edit product details; owner/admin delete; optional SKU is supported. Stock cannot be changed from the product editor.
+- Customers: create, view and edit customer records; owner/admin delete; optional email and customer notes are supported.
 - Inventory: adjust stock with positive/negative whole-number changes, prevent negative stock, and view the latest movement ledger.
 - Orders: create an order with up to three product lines in the current UI; the database RPC supports up to 100 lines. Stock availability is locked and checked, order items are recorded, and stock is reserved in one transaction.
 - Order lifecycle: pending → processing → shipped → delivered; pending/processing orders may be cancelled, with stock restored atomically. Invalid transitions are rejected.
+- Analytics: workspace revenue, order counts, average order value, six-month revenue trend, top products and inventory cost value are calculated from real database records.
+- Settings: owners/admins can update business name, default currency (45 supported ISO currency codes) and timezone; users can update their profile display name.
 - Activity log entries are recorded for inventory and order actions.
 
 ## Migrations
@@ -70,9 +72,9 @@ These are public client configuration values. No service-role/secret key is expo
 3. Test password recovery end-to-end.
 4. Create a second real test account and verify cross-workspace read/write isolation. Do not invent email addresses or create accounts without the owner's approval.
 5. Test product/customer create and duplicate optional fields; test inventory adjustment, order reservation, insufficient-stock rejection, cancellation restock and status transition restrictions using real workspace data.
-6. Add product/customer edit and delete flows, workspace settings, and database-backed analytics before declaring all authenticated modules complete.
-7. Run a fresh-project migration replay and automated browser tests at mobile and desktop sizes.
-8. Verify the latest production deployment and manually exercise the live UI.
+6. Run a fresh-project migration replay and automated browser tests at mobile and desktop sizes.
+7. Verify the latest production deployment and manually exercise the live UI.
+8. Review whether category management, product image storage and richer analytics drill-downs belong in Phase 3 or Phase 4; do not imply they are already live.
 
 ## Boundaries
 

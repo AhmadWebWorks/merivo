@@ -44,8 +44,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                 <label className="text-sm font-medium">Cost<input name="cost" type="number" min="0" step="0.01" defaultValue={product.cost} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label>
                 <label className="text-sm font-medium">Reorder level<input name="reorder_level" type="number" min="0" step="1" defaultValue={product.reorder_level} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label>
                 <label className="text-sm font-medium sm:col-span-2">Description<textarea name="description" rows={2} defaultValue={product.description ?? ""} className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"/></label>
-                <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" size="sm">Save changes</Button>{canDelete && <form action={deleteProduct}><input type="hidden" name="id" value={product.id}/><Button type="submit" size="sm" variant="destructive">Delete product</Button></form>}</div>
+                <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" size="sm">Save changes</Button></div>
               </form>
+              {canDelete && <form action={deleteProduct} className="mt-2"><input type="hidden" name="id" value={product.id}/><Button type="submit" size="sm" variant="destructive">Delete product</Button></form>}
             </details>
           </article>)}</div> : <div className="px-6 py-14 text-center"><Package className="mx-auto size-8 text-muted-foreground"/><h3 className="mt-3 font-semibold">No products yet</h3><p className="mt-1 text-sm text-muted-foreground">Add your first product to start building your catalogue.</p></div>}
         </section>

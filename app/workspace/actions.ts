@@ -83,3 +83,72 @@ export async function createCustomer(formData: FormData) {
   revalidatePath("/workspace")
   redirect("/workspace/customers?created=1")
 }
+
+export async function createOrder(formData: FormData) {
+  const customerValue = String(formData.get("customer_id") ?? "").trim()
+  const channel = String(formData.get("channel") ?? "online")
+  const notes = String(formData.get("notes") ?? "").trim()
+  const productIds = formData.getAll("product_id").map((value) => String(value).trim())
+  const quantities = formData.getAll("quantity").map((value) => Number(value))
+  const items = productIds.flatMap((product_id, index) => {
+    if (!product_id) return []
+    const quantity = quantities[index]
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) return []
+    return [{ product_id, quantity }]
+  })
+
+  if (!items.length || items.length !== productIds.filter(Boolean).length || items.length > 3) {
+    redirect("/workspace/orders?error=validation")
+  }
+
+  const { supabase } = await getOwnedWorkspace()
+  const { error } = await supabase.rpc("merivo_create_order", {
+    p_customer_id: customerValue || null,
+    p_channel: channel,
+    p_notes: notes,
+    p_items: items,
+  })
+
+  if (error) redirect("/workspace/orders?error=save")
+  revalidatePath("/workspace/orders")
+  revalidatePath("/workspace/inventory")
+  revalidatePath("/workspace")
+  redirect("/workspace/orders?created=1")
+}
+
+export async function updateOrderStatus(formData: FormData) {
+  const orderId = String(formData.get("order_id") ?? "").trim()
+  const status = String(formData.get("status") ?? "").trim()
+  if (!orderId || !["processing", "shipped", "delivered", "cancelled"].includes(status)) {
+    redirect("/workspace/orders?error=validation")
+  }
+  const { supabase } = await getOwnedWorkspace()
+  const { error } = await supabase.rpc("merivo_update_order_status", {
+    p_order_id: orderId,
+    p_new_status: status,
+  })
+  if (error) redirect("/workspace/orders?error=status")
+  revalidatePath("/workspace/orders")
+  revalidatePath("/workspace/inventory")
+  revalidatePath("/workspace")
+  redirect("/workspace/orders?updated=1")
+}
+
+export async function adjustStock(formData: FormData) {
+  const productId = String(formData.get("product_id") ?? "").trim()
+  const change = Number(formData.get("change"))
+  const reason = String(formData.get("reason") ?? "").trim()
+  if (!productId || !Number.isInteger(change) || change === 0 || Math.abs(change) > 100000) {
+    redirect("/workspace/inventory?error=validation")
+  }
+  const { supabase } = await getOwnedWorkspace()
+  const { error } = await supabase.rpc("merivo_adjust_stock", {
+    p_product_id: productId,
+    p_change: change,
+    p_reason: reason,
+  })
+  if (error) redirect("/workspace/inventory?error=adjust")
+  revalidatePath("/workspace/inventory")
+  revalidatePath("/workspace")
+  redirect("/workspace/inventory?adjusted=1")
+}

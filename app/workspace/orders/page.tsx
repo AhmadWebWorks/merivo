@@ -3,23 +3,53 @@ import { redirect } from "next/navigation"
 import { ArrowLeft, ShoppingCart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
+import { createOrder, updateOrderStatus } from "../actions"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Orders · Merivo", robots: { index: false } }
 
-export default async function OrdersPage() {
+type SearchParams = Promise<{ created?: string; updated?: string; error?: string }>
+
+export default async function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/sign-in")
   const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id", user.id).order("created_at").limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
-  const { data: orders, error } = await supabase.from("orders").select("id, number, status, channel, total, created_at").eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false })
+
+  const [{ data: orders, error }, { data: products }, { data: customers }] = await Promise.all([
+    supabase.from("orders").select("id, number, status, channel, total, created_at").eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }),
+    supabase.from("products").select("id, name, sku, price, stock").eq("workspace_id", membership.workspace_id).eq("status", "active").order("name"),
+    supabase.from("customers").select("id, name").eq("workspace_id", membership.workspace_id).order("name"),
+  ])
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · Operations</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Orders</h1><p className="mt-2 text-sm text-muted-foreground">Live order records from your business workspace.</p></div><Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4" />Overview</Link></Button></div>
-      <section className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · Operations</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Orders</h1><p className="mt-2 text-sm text-muted-foreground">Create orders with stock reservation and manage their lifecycle.</p></div><Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4" />Overview</Link></Button></div>
+
+      {params.created && <p role="status" className="mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Order created. Stock was reserved automatically.</p>}
+      {params.updated && <p role="status" className="mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Order status updated.</p>}
+      {params.error && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{params.error === "validation" ? "Choose at least one product and a valid quantity." : params.error === "status" ? "That status change was not allowed or could not be saved." : "Order could not be created. Check stock availability and try again."}</p>}
+
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5">
+        <h2 className="font-semibold">Create an order</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Up to three product lines. Stock is checked and deducted in one database transaction.</p>
+        <form action={createOrder} className="mt-5 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium">Customer <span className="font-normal text-muted-foreground">(optional)</span><select name="customer_id" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="">Walk-in / no customer</option>{customers?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="text-sm font-medium">Channel<select name="channel" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="online">Online</option><option value="in-store">In-store</option><option value="wholesale">Wholesale</option></select></label>
+          </div>
+          {[0,1,2].map((line) => <div key={line} className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_130px]"><label className="text-sm font-medium">Product {line + 1}<select name="product_id" defaultValue="" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="">No product line</option>{products?.map(p => <option key={p.id} value={p.id} disabled={p.stock < 1}>{p.name} · {p.stock} available · {Number(p.price).toFixed(2)}</option>)}</select></label><label className="text-sm font-medium">Quantity<input name="quantity" type="number" min="1" max="100000" defaultValue="1" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label></div>)}
+          <label className="block text-sm font-medium">Notes <textarea name="notes" maxLength={2000} rows={2} className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" /></label>
+          <Button type="submit" disabled={!products?.length}>Create order & reserve stock</Button>
+          {!products?.length && <p className="text-xs text-muted-foreground">Add an active product with available stock before creating an order.</p>}
+        </form>
+      </section>
+
+      <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-5 py-4"><div><h2 className="font-semibold">Order register</h2><p className="text-xs text-muted-foreground">{orders?.length ?? 0} saved orders</p></div><ShoppingCart className="size-5 text-muted-foreground" /></div>
-        {error ? <p className="p-6 text-sm text-destructive">Orders could not be loaded.</p> : orders?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Order</th><th className="px-4 py-3 font-medium">Channel</th><th className="px-4 py-3 font-medium">Status</th><th className="px-5 py-3 text-right font-medium">Total</th><th className="px-5 py-3 text-right font-medium">Created</th></tr></thead><tbody>{orders.map((order) => <tr key={order.id} className="border-t border-border"><td className="px-5 py-4 font-medium">{order.number}</td><td className="px-4 py-4 capitalize text-muted-foreground">{order.channel}</td><td className="px-4 py-4 capitalize">{order.status}</td><td className="px-5 py-4 text-right tabular-nums">{Number(order.total).toFixed(2)}</td><td className="px-5 py-4 text-right text-muted-foreground">{new Date(order.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <div className="px-6 py-16 text-center"><ShoppingCart className="mx-auto size-8 text-muted-foreground" /><h3 className="mt-3 font-semibold">No orders yet</h3><p className="mt-1 text-sm text-muted-foreground">Your real orders will appear here. Order creation and stock reservation are being connected as a single safe transaction.</p></div>}
+        {error ? <p className="p-6 text-sm text-destructive">Orders could not be loaded.</p> : orders?.length ? <div className="divide-y divide-border">{orders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="font-semibold">{order.number}</p><p className="mt-1 text-xs capitalize text-muted-foreground">{order.channel} · {new Date(order.created_at).toLocaleDateString()} · {Number(order.total).toFixed(2)}</p><span className="mt-2 inline-flex rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{order.status}</span></div><div className="flex flex-wrap gap-2">{order.status === "pending" && <><form action={updateOrderStatus}><input type="hidden" name="order_id" value={order.id}/><input type="hidden" name="status" value="processing"/><Button size="sm" type="submit">Start processing</Button></form><form action={updateOrderStatus}><input type="hidden" name="order_id" value={order.id}/><input type="hidden" name="status" value="cancelled"/><Button size="sm" variant="outline" type="submit">Cancel & restock</Button></form></>}{order.status === "processing" && <><form action={updateOrderStatus}><input type="hidden" name="order_id" value={order.id}/><input type="hidden" name="status" value="shipped"/><Button size="sm" type="submit">Mark shipped</Button></form><form action={updateOrderStatus}><input type="hidden" name="order_id" value={order.id}/><input type="hidden" name="status" value="cancelled"/><Button size="sm" variant="outline" type="submit">Cancel & restock</Button></form></>}{order.status === "shipped" && <form action={updateOrderStatus}><input type="hidden" name="order_id" value={order.id}/><input type="hidden" name="status" value="delivered"/><Button size="sm" type="submit">Mark delivered</Button></form>}</div></div>)}</div> : <div className="px-6 py-16 text-center"><ShoppingCart className="mx-auto size-8 text-muted-foreground" /><h3 className="mt-3 font-semibold">No orders yet</h3><p className="mt-1 text-sm text-muted-foreground">Create your first order above. Stock and order records stay in sync.</p></div>}
       </section>
     </main>
   )

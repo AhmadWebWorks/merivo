@@ -1,13 +1,11 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, Building2, LogOut, ShieldCheck } from "lucide-react"
-import { Logo } from "@/components/brand/logo"
+import { ArrowUpRight, Boxes, ContactRound, LogOut, Package, ShoppingCart, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { signOut } from "./sign-out"
 
 export const dynamic = "force-dynamic"
-
 export const metadata = { title: "Your workspace · Merivo", robots: { index: false } }
 
 export default async function WorkspacePage() {
@@ -24,63 +22,55 @@ export default async function WorkspacePage() {
   const { data: workspaces } = workspaceIds.length
     ? await supabase.from("workspaces").select("id, name, currency, timezone").in("id", workspaceIds)
     : { data: [] }
-
   const workspace = workspaces?.[0]
   const role = memberships?.find((membership) => membership.workspace_id === workspace?.id)?.role
 
+  const counts = workspace ? await Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id),
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id),
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id),
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).lte("stock", 0),
+  ]) : []
+
+  const stats = [
+    { label: "Products", value: counts[0]?.count ?? 0, href: "/workspace/products", icon: Package },
+    { label: "Customers", value: counts[1]?.count ?? 0, href: "/workspace/customers", icon: ContactRound },
+    { label: "Orders", value: counts[2]?.count ?? 0, href: "/workspace/orders", icon: ShoppingCart },
+    { label: "Out of stock", value: counts[3]?.count ?? 0, href: "/workspace/inventory", icon: Boxes },
+  ]
+
   return (
-    <main className="min-h-svh bg-muted/40 px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center justify-between gap-4">
-          <Logo />
-          <form action={signOut}>
-            <Button variant="outline" size="sm" type="submit"><LogOut className="mr-2 size-4" />Sign out</Button>
-          </form>
-        </header>
-
-        <section className="mt-12 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-9">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-6" /></div>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Authenticated workspace</p>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Your business workspace</p>
           <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Welcome, {profile?.full_name || user.email}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Your Merivo account is connected. Your business workspace is stored in its own secured database space.
-          </p>
-
-          {workspace ? (
-            <div className="mt-8 rounded-xl border border-border bg-muted/40 p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-lg bg-background"><Building2 className="size-5 text-primary" /></div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Your business</p>
-                  <h2 className="truncate font-semibold">{workspace.name}</h2>
-                </div>
-                <span className="ml-auto rounded-full border border-border bg-background px-2.5 py-1 text-xs capitalize text-muted-foreground">{role ?? "member"}</span>
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                <div><p className="text-xs text-muted-foreground">Workspace currency</p><p className="mt-1 font-medium">{workspace.currency}</p></div>
-                <div><p className="text-xs text-muted-foreground">Timezone</p><p className="mt-1 font-medium">{workspace.timezone}</p></div>
-              </div>
-            </div>
-          ) : (
-            <p className="mt-8 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              Your account is active, but its workspace could not be loaded. Please contact support before adding business data.
-            </p>
-          )}
-
-          <div className="mt-8 rounded-xl border border-primary/20 bg-primary/5 p-5">
-            <h2 className="font-semibold">Your live workspace is being connected</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Account creation, sign-in and your isolated business workspace are connected. Products, orders, inventory and customers are still in the integration stage; this page will not pretend demo records are your real business data.
-            </p>
-          </div>
-
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button asChild><Link href="/dashboard">Explore sample demo <ArrowUpRight className="ml-2 size-4" /></Link></Button>
-            <Button asChild variant="outline"><Link href="/">Back to Merivo home</Link></Button>
-          </div>
-        </section>
-        <p className="mt-6 text-center text-xs text-muted-foreground">Signed in as {user.email}</p>
+          <p className="mt-2 text-sm text-muted-foreground">A private operating space for your business.</p>
+        </div>
+        <form action={signOut}><Button variant="outline" size="sm" type="submit"><LogOut className="mr-2 size-4" />Sign out</Button></form>
       </div>
+
+      {workspace ? (
+        <>
+          <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
+            <div className="flex items-center gap-3"><div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5" /></div><div><p className="text-xs text-muted-foreground">Active business</p><h2 className="font-semibold">{workspace.name}</h2></div></div>
+            <div className="flex gap-5 text-sm"><div><p className="text-xs text-muted-foreground">Currency</p><p className="mt-1 font-medium">{workspace.currency}</p></div><div><p className="text-xs text-muted-foreground">Timezone</p><p className="mt-1 font-medium">{workspace.timezone}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="mt-1 font-medium capitalize">{role ?? "member"}</p></div></div>
+          </section>
+
+          <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {stats.map(({ label, value, href, icon: Icon }) => <Link key={label} href={href} className="group rounded-xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-muted/30"><div className="flex items-center justify-between"><span className="text-sm text-muted-foreground">{label}</span><Icon className="size-5 text-muted-foreground" /></div><p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p><span className="mt-2 inline-flex items-center text-xs font-medium text-primary">Open module <ArrowUpRight className="ml-1 size-3.5 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span></Link>)}
+          </section>
+
+          <section className="mt-8 rounded-2xl border border-border bg-card p-6">
+            <h2 className="font-semibold">Your workspace is connected</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Products and customers can now be saved to your secured database workspace. Orders and inventory workflows are being connected next. Your sample demo remains separate and never appears as your business data.</p>
+            <div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link href="/workspace/products">Manage products</Link></Button><Button asChild variant="outline"><Link href="/workspace/customers">Manage customers</Link></Button><Button asChild variant="ghost"><Link href="/dashboard">Explore sample demo <ArrowUpRight className="ml-2 size-4" /></Link></Button></div>
+          </section>
+        </>
+      ) : (
+        <p className="mt-8 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your account is active, but its workspace could not be loaded. Please contact support before adding business data.</p>
+      )}
+      <p className="mt-6 text-center text-xs text-muted-foreground">Signed in as {user.email}</p>
     </main>
   )
 }

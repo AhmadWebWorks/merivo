@@ -165,24 +165,16 @@ export async function updateWorkspaceSettings(formData: FormData) {
     redirect("/workspace/settings?error=validation")
   }
 
-  const { supabase, workspaceId } = await getOwnedWorkspace()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect("/sign-in")
+  const { supabase, role } = await getOwnedWorkspace()
+  if (!["owner", "admin"].includes(role)) redirect("/workspace/settings?error=permission")
 
-  const { data: membership } = await supabase.from("workspace_memberships")
-    .select("role").eq("workspace_id", workspaceId).eq("user_id", user.id).maybeSingle()
-  if (!membership || !["owner", "admin"].includes(membership.role)) {
-    redirect("/workspace/settings?error=permission")
-  }
-
-  const { error: profileError } = await supabase.from("profiles")
-    .update({ full_name: fullName, updated_at: new Date().toISOString() }).eq("id", user.id)
-  if (profileError) redirect("/workspace/settings?error=save")
-
-  const { error: workspaceError } = await supabase.from("workspaces")
-    .update({ name: businessName, currency, timezone, updated_at: new Date().toISOString() })
-    .eq("id", workspaceId)
-  if (workspaceError) redirect("/workspace/settings?error=save")
+  const { error } = await supabase.rpc("merivo_update_workspace_settings", {
+    p_full_name: fullName,
+    p_business_name: businessName,
+    p_currency: currency,
+    p_timezone: timezone,
+  })
+  if (error) redirect("/workspace/settings?error=save")
 
   revalidatePath("/workspace")
   revalidatePath("/workspace/settings")

@@ -34,12 +34,12 @@ export default async function WorkspaceAnalyticsPage() {
     for (const item of order.order_items ?? []) {
       const current = top.get(item.name) ?? { units: 0, revenue: 0, grossProfit: 0 }
       const lineRevenue = Number(item.price) * item.quantity
-      const unitCost = Number(item.products?.cost ?? item.price)
+      const unitCost = Number(item.products?.[0]?.cost ?? item.price)
       current.units += item.quantity
       current.revenue += lineRevenue
       current.grossProfit += (Number(item.price) - unitCost) * item.quantity
       top.set(item.name, current)
-      const category = item.products?.category_name || "Uncategorised"
+      const category = item.products?.[0]?.category_name || "Uncategorised"
       categories.set(category, (categories.get(category) ?? 0) + lineRevenue)
     }
   }

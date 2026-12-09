@@ -78,6 +78,22 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       return
     }
 
+    // A valid Auth session without a provisioned workspace is not an active Merivo
+    // account. This also fails closed if email confirmation was disabled in Supabase.
+    const { data: membership, error: membershipError } = await supabase
+      .from("workspace_memberships")
+      .select("workspace_id")
+      .limit(1)
+      .maybeSingle()
+
+    if (membershipError || !membership) {
+      await supabase.auth.signOut()
+      toast.error("Your email has not been verified", {
+        description: "Create your account and confirm the link sent to your inbox before signing in.",
+      })
+      return
+    }
+
     toast.success("Welcome back")
     router.push("/workspace")
     router.refresh()

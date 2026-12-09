@@ -34,9 +34,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
     supabase.from("workspace_memberships").select("id", { count: "exact", head: true }).eq("workspace_id", membership.workspace_id),
   ])
 
-  const plan = subscription?.plan_key ?? "free"
   const status = subscription?.status ?? "free"
-  const isPremium = plan === "premium" && ["active", "trialing"].includes(status)
+  const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(status)
+  const plan = isPremium ? "premium" : "free"
   const isOwner = membership.role === "owner"
   const periodEnd = subscription?.current_period_end
     ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(subscription.current_period_end))
@@ -53,7 +53,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         <Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4"/>Overview</Link></Button>
       </div>
 
-      {params.error === "checkout" && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Checkout could not be started. Paddle may still need account approval or configuration.</p>}
+      {params.error === "checkout" && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Checkout could not be started. Please try again later or contact workspace support.</p>}
 
       <section className="mt-8 rounded-2xl border border-border bg-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -70,13 +70,23 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </div>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-border bg-card p-6">
-        <div className="flex items-center gap-2"><CreditCard className="size-5 text-primary"/><h2 className="font-heading text-xl font-semibold">Merivo Premium</h2></div>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Monthly subscription, processed securely by Paddle. Premium removes the Free plan's product and workspace-user caps. Your plan changes only after Merivo verifies a Paddle webhook.</p>
-        {!isPremium && isOwner && <form action={startPremiumCheckout} className="mt-5"><Button type="submit">Continue to secure checkout</Button></form>}
-        {!isOwner && <p className="mt-5 text-sm text-muted-foreground">Only the workspace owner can change the subscription.</p>}
-        {isPremium && <p className="mt-5 text-sm font-medium text-primary">Premium is active for this workspace.</p>}
-        <p className="mt-4 text-xs text-muted-foreground">Premium price will be shown by Paddle at checkout. No charge is made from this page.</p>
+      <section className="mt-6 grid gap-4 lg:grid-cols-2">
+        <article className={`flex flex-col rounded-2xl border bg-card p-6 ${!isPremium ? "border-primary/50 ring-1 ring-primary/15" : "border-border"}`}>
+          <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Starter</p><h2 className="mt-2 font-heading text-2xl font-bold">Free</h2></div>{!isPremium && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Current plan</span>}</div>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Core business operations for getting started. No payment details required.</p>
+          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Up to 100 products</li><li>✓ Up to 2 workspace members, including owner</li><li>✓ Orders, inventory and customer management</li><li>✓ Core business overview and insights</li></ul>
+          <Button type="button" variant="outline" disabled className="mt-6 w-full">{!isPremium ? "Your current plan" : "Free after Premium ends"}</Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">{!isPremium ? "You're already using Free. No action or payment is needed." : "Premium access is activated after payment verification."}</p>
+        </article>
+        <article className={`flex flex-col rounded-2xl border bg-card p-6 ${isPremium ? "border-primary/50 ring-1 ring-primary/15" : "border-border"}`}>
+          <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">For growing teams</p><h2 className="mt-2 font-heading text-2xl font-bold">Premium</h2></div>{isPremium && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Current plan</span>}</div>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Monthly subscription with secure checkout. Removes Free plan product and workspace-user caps.</p>
+          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Unlimited products</li><li>✓ More workspace members</li><li>✓ All Free operational features</li><li>✓ Verified subscription lifecycle management</li></ul>
+          {!isPremium && isOwner && <form action={startPremiumCheckout} className="mt-6"><Button type="submit" className="w-full">Continue to secure checkout</Button></form>}
+          {!isOwner && <p className="mt-6 text-sm text-muted-foreground">Only the workspace owner can change the subscription.</p>}
+          {isPremium && <p className="mt-6 text-sm font-medium text-primary">Premium is active for this workspace.</p>}
+          <p className="mt-2 text-center text-xs text-muted-foreground">Your subscription price is shown securely at checkout. No charge is made from this page.</p>
+        </article>
       </section>
     </main>
   )

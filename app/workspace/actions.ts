@@ -18,7 +18,7 @@ async function getOwnedWorkspace() {
     .maybeSingle()
 
   if (error || !membership) redirect("/workspace?error=workspace")
-  return { supabase, workspaceId: membership.workspace_id }
+  return { supabase, workspaceId: membership.workspace_id, role: membership.role }
 }
 
 export async function createProduct(formData: FormData) {
@@ -185,4 +185,70 @@ export async function updateWorkspaceSettings(formData: FormData) {
   revalidatePath("/workspace")
   revalidatePath("/workspace/settings")
   redirect("/workspace/settings?saved=1")
+}
+
+export async function updateProduct(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim()
+  const name = String(formData.get("name") ?? "").trim()
+  const sku = String(formData.get("sku") ?? "").trim()
+  const categoryName = String(formData.get("category_name") ?? "").trim()
+  const description = String(formData.get("description") ?? "").trim()
+  const price = Number(formData.get("price"))
+  const cost = Number(formData.get("cost"))
+  const reorderLevel = Number(formData.get("reorder_level"))
+  const status = String(formData.get("status") ?? "active")
+  if (!id || !name || name.length > 180 || !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0 || !Number.isInteger(reorderLevel) || reorderLevel < 0 || !["active","draft","archived"].includes(status)) redirect("/workspace/products?error=validation")
+  const { supabase, workspaceId } = await getOwnedWorkspace()
+  const { error } = await supabase.from("products").update({
+    name, sku: sku || null, category_name: categoryName, description, price, cost,
+    reorder_level: reorderLevel, status, updated_at: new Date().toISOString(),
+  }).eq("id", id).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/products?error=update")
+  revalidatePath("/workspace/products")
+  revalidatePath("/workspace/inventory")
+  revalidatePath("/workspace/analytics")
+  redirect("/workspace/products?updated=1")
+}
+
+export async function deleteProduct(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim()
+  if (!id) redirect("/workspace/products?error=validation")
+  const { supabase, workspaceId, role } = await getOwnedWorkspace()
+  if (!["owner","admin"].includes(role)) redirect("/workspace/products?error=permission")
+  const { error } = await supabase.from("products").delete().eq("id", id).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/products?error=delete")
+  revalidatePath("/workspace/products")
+  revalidatePath("/workspace/inventory")
+  redirect("/workspace/products?deleted=1")
+}
+
+export async function updateCustomer(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim()
+  const name = String(formData.get("name") ?? "").trim()
+  const email = String(formData.get("email") ?? "").trim()
+  const phone = String(formData.get("phone") ?? "").trim()
+  const company = String(formData.get("company") ?? "").trim()
+  const city = String(formData.get("city") ?? "").trim()
+  const country = String(formData.get("country") ?? "").trim()
+  const segment = String(formData.get("segment") ?? "retail")
+  const notes = String(formData.get("notes") ?? "").trim()
+  if (!id || !name || name.length > 180 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || !["retail","wholesale","vip"].includes(segment)) redirect("/workspace/customers?error=validation")
+  const { supabase, workspaceId } = await getOwnedWorkspace()
+  const { error } = await supabase.from("customers").update({
+    name, email: email || null, phone, company, city, country, segment, notes, updated_at: new Date().toISOString(),
+  }).eq("id", id).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/customers?error=update")
+  revalidatePath("/workspace/customers")
+  redirect("/workspace/customers?updated=1")
+}
+
+export async function deleteCustomer(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim()
+  if (!id) redirect("/workspace/customers?error=validation")
+  const { supabase, workspaceId, role } = await getOwnedWorkspace()
+  if (!["owner","admin"].includes(role)) redirect("/workspace/customers?error=permission")
+  const { error } = await supabase.from("customers").delete().eq("id", id).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/customers?error=delete")
+  revalidatePath("/workspace/customers")
+  redirect("/workspace/customers?deleted=1")
 }

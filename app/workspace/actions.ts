@@ -61,6 +61,7 @@ export async function createCustomer(formData: FormData) {
   const city = String(formData.get("city") ?? "").trim()
   const country = String(formData.get("country") ?? "").trim()
   const segment = String(formData.get("segment") ?? "retail")
+  const notes = String(formData.get("notes") ?? "").trim()
 
   if (!name || name.length > 180 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || !["retail", "wholesale", "vip"].includes(segment)) {
     redirect("/workspace/customers?error=validation")
@@ -76,6 +77,7 @@ export async function createCustomer(formData: FormData) {
     city,
     country,
     segment,
+    notes,
   })
 
   if (error) redirect("/workspace/customers?error=save")

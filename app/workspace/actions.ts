@@ -152,3 +152,37 @@ export async function adjustStock(formData: FormData) {
   revalidatePath("/workspace")
   redirect("/workspace/inventory?adjusted=1")
 }
+
+export async function updateWorkspaceSettings(formData: FormData) {
+  const fullName = String(formData.get("full_name") ?? "").trim()
+  const businessName = String(formData.get("business_name") ?? "").trim()
+  const currency = String(formData.get("currency") ?? "").trim().toUpperCase()
+  const timezone = String(formData.get("timezone") ?? "").trim()
+
+  if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezone || timezone.length > 80) {
+    redirect("/workspace/settings?error=validation")
+  }
+
+  const { supabase, workspaceId } = await getOwnedWorkspace()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect("/sign-in")
+
+  const { data: membership } = await supabase.from("workspace_memberships")
+    .select("role").eq("workspace_id", workspaceId).eq("user_id", user.id).maybeSingle()
+  if (!membership || !["owner", "admin"].includes(membership.role)) {
+    redirect("/workspace/settings?error=permission")
+  }
+
+  const { error: profileError } = await supabase.from("profiles")
+    .update({ full_name: fullName, updated_at: new Date().toISOString() }).eq("id", user.id)
+  if (profileError) redirect("/workspace/settings?error=save")
+
+  const { error: workspaceError } = await supabase.from("workspaces")
+    .update({ name: businessName, currency, timezone, updated_at: new Date().toISOString() })
+    .eq("id", workspaceId)
+  if (workspaceError) redirect("/workspace/settings?error=save")
+
+  revalidatePath("/workspace")
+  revalidatePath("/workspace/settings")
+  redirect("/workspace/settings?saved=1")
+}

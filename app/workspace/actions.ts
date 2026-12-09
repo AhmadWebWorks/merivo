@@ -209,6 +209,13 @@ export async function deleteProduct(formData: FormData) {
   if (!id) redirect("/workspace/products?error=validation")
   const { supabase, workspaceId, role } = await getOwnedWorkspace()
   if (!["owner","admin"].includes(role)) redirect("/workspace/products?error=permission")
+  const { data: openOrders } = await supabase.from("orders").select("id")
+    .eq("workspace_id", workspaceId).in("status", ["pending", "processing"])
+  if (openOrders?.length) {
+    const { data: linkedLines } = await supabase.from("order_items").select("id")
+      .eq("workspace_id", workspaceId).eq("product_id", id).in("order_id", openOrders.map(order => order.id)).limit(1)
+    if (linkedLines?.length) redirect("/workspace/products?error=open-order")
+  }
   const { error } = await supabase.from("products").delete().eq("id", id).eq("workspace_id", workspaceId)
   if (error) redirect("/workspace/products?error=delete")
   revalidatePath("/workspace/products")

@@ -11,7 +11,7 @@ async function getOwnedWorkspace() {
 
   const { data: membership, error } = await supabase
     .from("workspace_memberships")
-    .select("workspace_id")
+    .select("workspace_id, role")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
     .limit(1)

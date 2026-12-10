@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Inter, Manrope } from "next/font/google"
+import { PaddleCheckoutProvider } from "@/components/billing/paddle-checkout-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${manrope.variable} bg-background antialiased`}
     >
       <body className="min-h-svh">
+        <PaddleCheckoutProvider />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

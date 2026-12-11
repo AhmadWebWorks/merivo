@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowLeft, ChartNoAxesCombined, Package, ShoppingCart, TrendingUp } from "lucide-react"
+import { ArrowLeft, ChartNoAxesCombined, FileBarChart, Package, ShoppingCart, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 
@@ -92,7 +92,7 @@ export default async function WorkspaceAnalyticsPage({ searchParams }: { searchP
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · Insights</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Analytics</h1><p className="mt-2 text-sm text-muted-foreground">Performance calculated from your real workspace orders and products.</p></div>
-        <Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4"/>Overview</Link></Button>
+        <div className="flex gap-2"><Button asChild variant="outline"><Link href="/workspace/analytics/advanced"><FileBarChart className="mr-2 size-4"/>Advanced analytics</Link></Button><Button asChild variant="outline"><Link href="/workspace"><ArrowLeft className="mr-2 size-4"/>Overview</Link></Button></div>
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
         <div><p className="text-sm font-semibold">Reporting period</p><p className="text-xs text-muted-foreground">Updates revenue, orders, products and trend charts below.</p></div>

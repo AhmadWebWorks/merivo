@@ -34,6 +34,14 @@ export async function createProduct(formData: FormData) {
   }
 
   const { supabase, workspaceId } = await getOwnedWorkspace()
+  const [{ count }, { data: subscription }] = await Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
+    supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", workspaceId).maybeSingle(),
+  ])
+  const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
+  if ((count ?? 0) >= (premium ? 100 : 20)) redirect("/workspace/products?error=limit")
+
+  // The Postgres trigger remains authoritative and protects against concurrent requests.
   const { error } = await supabase.from("products").insert({
     workspace_id: workspaceId,
     name,

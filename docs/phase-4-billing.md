@@ -1,16 +1,18 @@
 # Merivo Phase 4 — plans and Paddle billing
 
-## Decisions
-- Free: up to 100 products and 2 workspace users (owner included).
-- Premium: monthly recurring subscription; removes the Free product and user caps.
-- Paddle is the billing provider.
+## Current plan decisions
+- Free: maximum 20 products and exactly 1 workspace member (the owner only).
+- Premium: maximum 100 products and 5 workspace members total (including the owner).
+- Premium is a monthly recurring subscription through Paddle.
+- Premium includes Advanced Analytics (custom date ranges and CSV/Excel export), Invoicing & Sales Reports (detailed order history, invoice tracking, and customer purchase insights), and printable receipts for delivered orders.
 - Workspace roles remain separate from plan entitlements. Only the workspace owner can start/manage billing. Existing owner/admin/member data permissions continue to govern workspace operations.
 
 ## Database foundation
 - `workspace_subscriptions` stores the server-side plan and Paddle subscription mirror.
 - `billing_webhook_events` stores event IDs for idempotent webhook processing.
-- Database triggers enforce the Free product and user limits, including concurrent inserts.
+- Database triggers enforce the product and member caps, including concurrent inserts.
 - Client sessions can read their workspace subscription but cannot write subscription state or webhook records.
+- Invoice tracking is stored on each order through invoice status, invoice number, issue date, due date, and paid date fields.
 
 ## Supabase Edge Function secrets
 Set these in Supabase Dashboard → Project Settings → Edge Functions → Secrets (or the Edge Functions secrets page):
@@ -41,4 +43,4 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 - Premium access is treated as active only for `active` or `trialing` provider statuses. Past-due, paused, and canceled subscriptions do not bypass Free limits.
 
 ## Current boundary
-The monthly price amount, Paddle product/price, seller approval, and live credentials must be configured in the Paddle account. No live payment has been enabled by this code.
+Payment checkout has been completed successfully in the current Sandbox flow. Backend payment/webhook verification and subscription lifecycle testing are intentionally on hold while Phase 4 prioritizes tier enforcement, Premium feature delivery, and core application stability. No live payment has been enabled by this code.

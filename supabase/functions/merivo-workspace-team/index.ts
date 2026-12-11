@@ -100,22 +100,11 @@ Deno.serve(async (req: Request) => {
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (email === user.email.toLowerCase()) return json({ error: "You are already the workspace owner." }, 409);
 
-    await admin.from("workspace_invitations")
-      .update({ status: "expired" })
-      .eq("workspace_id", ownerMembership.workspace_id)
-      .eq("status", "pending")
-      .lt("expires_at", new Date().toISOString());
-
-    const [{ data: subscription }, { data: memberships }, { data: pendingInvites }] = await Promise.all([
-      admin.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", ownerMembership.workspace_id).maybeSingle(),
-      admin.from("workspace_memberships").select("user_id").eq("workspace_id", ownerMembership.workspace_id),
-      admin.from("workspace_invitations").select("id,email").eq("workspace_id", ownerMembership.workspace_id).eq("status", "pending").gt("expires_at", new Date().toISOString()),
-    ]);
-    const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status);
-    if ((pendingInvites ?? []).some((item) => item.email === email)) return json({ error: "An invitation is already pending for this email." }, 409);
-    if (!premium && (memberships?.length ?? 0) + (pendingInvites?.length ?? 0) >= 2) {
-      return json({ error: "Free plan allows 2 workspace users, including the owner. Pending invitations reserve an available place." }, 409);
-    }
+    const { data: memberships, error: membershipLookupError } = await admin
+      .from("workspace_memberships")
+      .select("user_id")
+      .eq("workspace_id", ownerMembership.workspace_id);
+    if (membershipLookupError) return json({ error: "Could not check current workspace members." }, 500);
 
     let foundUser: any = null;
     for (let page = 1; page <= 100; page += 1) {
@@ -128,13 +117,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: "That person is already a member of this workspace." }, 409);
     }
 
-    const { data: invitation, error: insertError } = await admin.from("workspace_invitations").insert({
-      workspace_id: ownerMembership.workspace_id,
-      email,
-      invited_by: user.id,
-      role: "member",
-    }).select("id").single();
-    if (insertError || !invitation) return json({ error: "The invitation could not be created. Please try again." }, 500);
+    const { data: invitationId, error: invitationError } = await admin.rpc("merivo_create_workspace_invitation", {
+      p_workspace_id: ownerMembership.workspace_id,
+      p_email: email,
+      p_invited_by: user.id,
+    });
+    if (invitationError || !invitationId) {
+      if (invitationError?.code === "23514") return json({ error: invitationError.message }, 409);
+      if (invitationError?.code === "23505") return json({ error: "An invitation is already pending for this email." }, 409);
+      if (invitationError?.code === "42501") return json({ error: "Only the workspace owner can invite members." }, 403);
+      return json({ error: "The invitation could not be created. Please try again." }, 500);
+    }
 
     const appRedirect = "https://merivo-pw21.vercel.app/auth/callback?next=/workspace/team";
     let deliveryError: string | null = null;
@@ -142,7 +135,7 @@ Deno.serve(async (req: Request) => {
     if (!foundUser) {
       const { error } = await admin.auth.admin.inviteUserByEmail(email, {
         redirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation",
-        data: { merivo_workspace_invitation: invitation.id },
+        data: { merivo_workspace_invitation: invitationId },
       });
       if (error) deliveryError = error.message;
     } else if (!foundUser.email_confirmed_at) {
@@ -161,10 +154,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (deliveryError) {
-      await admin.from("workspace_invitations").delete().eq("id", invitation.id);
+      await admin.from("workspace_invitations").delete().eq("id", invitationId);
       return json({ error: "We couldn't send the invitation email. Check the email settings and try again." }, 502);
     }
-    return json({ success: true, invitation_id: invitation.id, existing_account: !!foundUser });
+    return json({ success: true, invitation_id: invitationId, existing_account: !!foundUser });
   }
 
   if (action === "accept") {

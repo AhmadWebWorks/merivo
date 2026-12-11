@@ -60,15 +60,15 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
         <section className="h-fit rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-2"><Plus className="size-4 text-primary"/><h2 className="font-semibold">Add a product</h2></div>
           <p className="mt-2 text-xs text-muted-foreground">{productCount} / {productLimit} products used on your {isPremium ? "Premium" : "Free"} plan.</p>
           {atProductLimit && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">You have reached your {productLimit}-product limit. {isPremium ? "Remove a product to add another." : "Upgrade to Premium for up to 100 products."}</p>}
-          <form action={createProduct} className="mt-5 space-y-4">
+          {!atProductLimit ? <form action={createProduct} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Product name<input required maxLength={180} name="name" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="e.g. Everyday backpack"/></label>
             <label className="block text-sm font-medium">SKU <span className="font-normal text-muted-foreground">(optional)</span><input name="sku" maxLength={80} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="SKU-001"/></label>
             <label className="block text-sm font-medium">Category<input name="category_name" maxLength={80} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Accessories"/></label>
             <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-medium">Price<input required name="price" type="number" min="0" step="0.01" defaultValue="0" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-sm font-medium">Cost<input required name="cost" type="number" min="0" step="0.01" defaultValue="0" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label></div>
             <label className="block text-sm font-medium">Description<textarea name="description" rows={3} className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"/></label>
             <p className="text-xs leading-5 text-muted-foreground">New products start with zero stock. Use Inventory to add stock. SKU is optional and unique within your workspace when provided.</p>
-            <Button type="submit" className="w-full" disabled={atProductLimit}>Save product</Button>
-          </form>
+            <Button type="submit" className="w-full">Save product</Button>
+          </form> : <div className="mt-5 rounded-xl border border-border bg-muted/40 p-4"><p className="text-sm font-medium">Product limit reached</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{isPremium ? "Remove an existing product to create another." : "Free includes 20 products. Upgrade to Premium for a 100-product limit."}</p>{!isPremium && <Button asChild size="sm" className="mt-3"><Link href="/workspace/billing">Explore Premium</Link></Button>}</div>}
         </section>
       </div>
     </main>

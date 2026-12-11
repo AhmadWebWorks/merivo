@@ -31,10 +31,13 @@ Do not spend time on additional checkout redesign or lifecycle tests until the t
 Premium routes and export endpoints must independently verify the workspace's active/trialing Premium entitlement.
 
 ### 4D — Core app stability and usability
-**Status: Remaining**
-- Verify the Free and Premium caps through real create/invite flows.
-- Verify team invitation acceptance and workspace association.
-- Check navigation, page loading, analytics date controls, and billing/sidebar behavior.
+**Status: Foundation implemented; production smoke tests remain**
+- Enforce Free product creation at 20 on the server action and in the existing Postgres trigger; keep Premium at 100.
+- Hide Free-plan invitation controls and reject Free invitation requests in the Edge Function; the database invitation RPC and member trigger remain authoritative.
+- Complete invitation authentication and acceptance so the verified invitee is matched by email, accepts the specific workspace invitation, and receives membership in that workspace.
+- Keep authenticated sessions intact when workspace membership lookups fail; do not sign users out for transient lookup errors or missing workspace provisioning.
+- Highlight Plan & Billing in the sidebar and remove the sample-demo CTA from the authenticated workspace overview.
+- Display the Premium price as $13.99 USD per month before checkout.
 - Verify the new reports, invoice tracking, and receipt layouts on desktop and mobile.
 - Confirm errors and loading states remain clear and consistent.
 

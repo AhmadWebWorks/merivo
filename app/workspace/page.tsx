@@ -13,7 +13,8 @@ type SearchParams = Promise<{ joined?: string }>
 export default async function WorkspacePage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const supabase = await createClient()
-  const { data: { claims } } = await supabase.auth.getClaims()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
   if (!claims?.sub) redirect("/sign-in")
 
   // One RLS-protected RPC replaces the serial profile/workspace lookups and four

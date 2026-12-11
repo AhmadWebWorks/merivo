@@ -100,6 +100,12 @@ Deno.serve(async (req: Request) => {
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (email === user.email.toLowerCase()) return json({ error: "You are already the workspace owner." }, 409);
 
+    await admin.from("workspace_invitations")
+      .update({ status: "expired" })
+      .eq("workspace_id", ownerMembership.workspace_id)
+      .eq("status", "pending")
+      .lt("expires_at", new Date().toISOString());
+
     const [{ data: subscription }, { data: memberships }, { data: pendingInvites }] = await Promise.all([
       admin.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", ownerMembership.workspace_id).maybeSingle(),
       admin.from("workspace_memberships").select("user_id").eq("workspace_id", ownerMembership.workspace_id),

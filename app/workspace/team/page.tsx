@@ -15,7 +15,8 @@ type Invitation = { id: string; email: string; expires_at: string; workspaces?: 
 export default async function WorkspaceTeamPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { claims } } = await supabase.auth.getClaims()
+  const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" } : null
   if (!user) redirect("/sign-in")
   const { data, error } = await supabase.functions.invoke("merivo-workspace-team", { body: { action: "list" } })
   const members = (data?.members ?? []) as TeamMember[]

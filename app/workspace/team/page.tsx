@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { UserPlus, Users, ShieldCheck, Trash2, MailCheck, Building2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
-import { inviteWorkspaceMember, acceptWorkspaceInvitation, removeWorkspaceMember } from "./actions"
+import { inviteWorkspaceMember, acceptWorkspaceInvitation, cancelWorkspaceInvitation, removeWorkspaceMember } from "./actions"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Team members · Merivo", robots: { index: false } }
@@ -29,7 +29,7 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
   const limit = data?.member_limit as number | null
   const isPremium = data?.plan === "premium"
   const occupiedSeats = members.length + pendingCount
-  const successMessage = params.success === "invited" ? "Invitation email sent. Your teammate can accept it from their email." : params.success === "removed" ? "Team member removed." : null
+  const successMessage = params.success === "invited" ? "Invitation email sent. Your teammate can accept it from their email." : params.success === "removed" ? "Team member removed." : params.success === "cancelled" ? "Pending invitation cancelled and its seat released." : null
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -77,7 +77,7 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
 
       {isOwner && outgoingInvitations.length > 0 && <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
         <div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Pending invitations</h2><p className="mt-1 text-xs text-muted-foreground">These invitations reserve your available team seats.</p></div>
-        <div className="divide-y divide-border">{outgoingInvitations.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm font-medium">{invitation.email}</p><p className="text-xs text-muted-foreground">Expires {new Date(invitation.expires_at).toLocaleDateString()}</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">Awaiting response</span></div>)}</div>
+        <div className="divide-y divide-border">{outgoingInvitations.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm font-medium">{invitation.email}</p><p className="text-xs text-muted-foreground">Expires {new Date(invitation.expires_at).toLocaleDateString()}</p></div><div className="flex items-center gap-2"><span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">Awaiting response</span><form action={cancelWorkspaceInvitation}><input type="hidden" name="invitation_id" value={invitation.id}/><Button type="submit" variant="outline" size="sm" className="text-destructive hover:text-destructive">Cancel</Button></form></div></div>)}</div>
       </section>}
 
       {isOwner && <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">

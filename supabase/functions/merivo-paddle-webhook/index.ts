@@ -37,6 +37,12 @@ async function verifyPaddleSignature(rawBody: string, header: string, secret: st
   return signatures.some((signature) => constantTimeEqual(signature, expected));
 }
 
+function asIsoDate(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -58,7 +64,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid JSON payload." }, 400);
   }
 
-  if (!event?.event_id || !event?.event_type || !event?.data) {
+  const occurredAt = asIsoDate(event?.occurred_at);
+  if (!event?.event_id || !event?.event_type || !event?.data || !occurredAt) {
     return json({ error: "Malformed Paddle event." }, 400);
   }
 
@@ -66,88 +73,75 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { error: insertError } = await admin.from("billing_webhook_events").upsert({
-    event_id: event.event_id,
-    event_type: event.event_type,
-    occurred_at: event.occurred_at ?? null,
-    payload: event,
-  }, { onConflict: "event_id", ignoreDuplicates: true });
-
-  if (insertError) {
-    console.error("Could not record Paddle event", insertError);
-    return json({ error: "Could not record event." }, 500);
-  }
-
-  const { data: recorded } = await admin.from("billing_webhook_events")
-    .select("processed_at")
-    .eq("event_id", event.event_id)
-    .maybeSingle();
-
-  if (recorded?.processed_at) return json({ received: true, duplicate: true });
-
   const handled = ["subscription.created", "subscription.updated", "subscription.canceled"];
-  if (!handled.includes(event.event_type)) {
-    await admin.from("billing_webhook_events")
-      .update({ processed_at: new Date().toISOString(), processing_error: null })
-      .eq("event_id", event.event_id);
-    return json({ received: true, ignored: true });
+  let workspaceId: string | null = null;
+  let subscriptionId: string | null = null;
+  let status: string | null = null;
+  let customerId: string | null = null;
+  let priceId: string | null = null;
+  let periodStart: string | null = null;
+  let periodEnd: string | null = null;
+  let cancelAtPeriodEnd: boolean | null = null;
+  let canceledAt: string | null = null;
+
+  if (handled.includes(event.event_type)) {
+    const subscription = event.data;
+    subscriptionId = typeof subscription.id === "string" ? subscription.id : null;
+    if (!subscriptionId) return json({ error: "Subscription ID missing." }, 400);
+
+    workspaceId = typeof subscription.custom_data?.workspace_id === "string"
+      ? subscription.custom_data.workspace_id
+      : null;
+
+    if (!workspaceId) {
+      const { data: existing, error: lookupError } = await admin
+        .from("workspace_subscriptions")
+        .select("workspace_id")
+        .eq("provider_subscription_id", subscriptionId)
+        .maybeSingle();
+      if (lookupError) {
+        console.error("Could not resolve subscription workspace", lookupError);
+        return json({ error: "Subscription mapping lookup failed." }, 500);
+      }
+      workspaceId = existing?.workspace_id ?? null;
+    }
+    if (!workspaceId) return json({ error: "Workspace mapping not found." }, 500);
+
+    const providerStatus = event.event_type === "subscription.canceled"
+      ? "canceled"
+      : subscription.status;
+    const allowedStatuses = ["trialing", "active", "past_due", "paused", "canceled"];
+    status = allowedStatuses.includes(providerStatus) ? providerStatus : "past_due";
+
+    const firstItem = subscription.items?.[0];
+    customerId = typeof subscription.customer_id === "string" ? subscription.customer_id : null;
+    priceId = typeof firstItem?.price?.id === "string" ? firstItem.price.id : null;
+    periodStart = asIsoDate(subscription.current_billing_period?.starts_at);
+    periodEnd = asIsoDate(subscription.current_billing_period?.ends_at);
+    cancelAtPeriodEnd = subscription.scheduled_change?.action === "cancel";
+    canceledAt = asIsoDate(subscription.canceled_at);
   }
 
-  const subscription = event.data;
-  const workspaceId = subscription?.custom_data?.workspace_id;
-  const subscriptionId = subscription?.id;
-  if (!subscriptionId) return json({ error: "Subscription ID missing." }, 400);
+  const { data, error } = await admin.rpc("merivo_process_paddle_subscription_event", {
+    p_event_id: event.event_id,
+    p_event_type: event.event_type,
+    p_occurred_at: occurredAt,
+    p_payload: event,
+    p_workspace_id: workspaceId,
+    p_subscription_id: subscriptionId,
+    p_status: status,
+    p_customer_id: customerId,
+    p_price_id: priceId,
+    p_period_start: periodStart,
+    p_period_end: periodEnd,
+    p_cancel_at_period_end: cancelAtPeriodEnd,
+    p_canceled_at: canceledAt,
+  });
 
-  let targetWorkspaceId = workspaceId;
-  if (!targetWorkspaceId) {
-    const { data: existing } = await admin.from("workspace_subscriptions")
-      .select("workspace_id")
-      .eq("provider_subscription_id", subscriptionId)
-      .maybeSingle();
-    targetWorkspaceId = existing?.workspace_id;
+  if (error) {
+    console.error("Paddle event processing failed", error);
+    return json({ error: "Webhook processing failed. Paddle may safely retry this event." }, 500);
   }
 
-  if (!targetWorkspaceId) {
-    await admin.from("billing_webhook_events")
-      .update({ processing_error: "Workspace could not be resolved from Paddle subscription metadata." })
-      .eq("event_id", event.event_id);
-    return json({ error: "Workspace mapping not found." }, 500);
-  }
-
-  const providerStatus = subscription.status ?? (event.event_type === "subscription.canceled" ? "canceled" : "active");
-  const allowedStatuses = ["trialing", "active", "past_due", "paused", "canceled"];
-  const status = allowedStatuses.includes(providerStatus) ? providerStatus : "past_due";
-  const firstItem = subscription.items?.[0];
-  const period = subscription.current_billing_period;
-  const scheduledCancel = subscription.scheduled_change?.action === "cancel";
-
-  const { error: updateError } = await admin.from("workspace_subscriptions").upsert({
-    workspace_id: targetWorkspaceId,
-    plan_key: "premium",
-    status,
-    billing_provider: "paddle",
-    provider_customer_id: subscription.customer_id ?? null,
-    provider_subscription_id: subscriptionId,
-    provider_price_id: firstItem?.price?.id ?? null,
-    billing_interval: "month",
-    current_period_start: period?.starts_at ?? null,
-    current_period_end: period?.ends_at ?? null,
-    cancel_at_period_end: scheduledCancel,
-    canceled_at: status === "canceled" ? (subscription.canceled_at ?? new Date().toISOString()) : null,
-    last_provider_event_at: event.occurred_at ?? new Date().toISOString(),
-  }, { onConflict: "workspace_id" });
-
-  if (updateError) {
-    console.error("Could not sync Paddle subscription", updateError);
-    await admin.from("billing_webhook_events")
-      .update({ processing_error: "Subscription sync failed." })
-      .eq("event_id", event.event_id);
-    return json({ error: "Subscription sync failed." }, 500);
-  }
-
-  await admin.from("billing_webhook_events")
-    .update({ processed_at: new Date().toISOString(), processing_error: null })
-    .eq("event_id", event.event_id);
-
-  return json({ received: true });
+  return json(data ?? { received: true });
 });

@@ -57,8 +57,8 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
       {isOwner && <>
         <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5"/></div><div><h2 className="font-semibold">Workspace capacity</h2><p className="text-xs text-muted-foreground">{isPremium ? "Premium workspace" : "Free plan includes the owner only. Premium allows five people total."}</p></div></div>
-            <p className="text-lg font-semibold tabular-nums">{occupiedSeats} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? "Unlimited"}</span></p>
+            <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5"/></div><div><h2 className="font-semibold">Workspace capacity</h2><p className="text-xs text-muted-foreground">{isPremium ? "Premium workspace · up to five people including the owner." : "Free workspace · owner only. Upgrade to Premium to invite a team."}</p></div></div>
+            <p className="text-lg font-semibold tabular-nums">{occupiedSeats} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? 5}</span></p>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: limit ? `${Math.min(100, occupiedSeats / limit * 100)}%` : "100%" }}/></div>
           {pendingCount > 0 && <p className="mt-2 text-xs text-muted-foreground">{pendingCount} pending invitation{pendingCount === 1 ? "" : "s"} reserve {pendingCount === 1 ? "a place" : "places"} in this workspace.</p>}

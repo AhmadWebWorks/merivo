@@ -187,6 +187,21 @@ Deno.serve(async (req: Request) => {
     return json({ success: true, workspace_id: invitation.workspace_id });
   }
 
+  if (action === "cancel") {
+    if (!ownerMembership) return json({ error: "Only the workspace owner can cancel invitations." }, 403);
+    const invitationId = typeof body?.invitation_id === "string" ? body.invitation_id : "";
+    if (!invitationId) return json({ error: "Choose an invitation." }, 400);
+    const { data: cancelled, error } = await admin.from("workspace_invitations")
+      .update({ status: "cancelled" })
+      .eq("id", invitationId)
+      .eq("workspace_id", ownerMembership.workspace_id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (error || !cancelled) return json({ error: "That pending invitation could not be cancelled." }, 404);
+    return json({ success: true });
+  }
+
   if (action === "remove") {
     if (!ownerMembership) return json({ error: "Only the workspace owner can remove members." }, 403);
     const memberId = typeof body?.user_id === "string" ? body.user_id : "";

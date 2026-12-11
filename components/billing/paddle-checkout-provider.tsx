@@ -9,6 +9,9 @@ declare global {
         set: (environment: "sandbox" | "production") => void
       }
       Initialize: (options: { token: string }) => void
+      Checkout: {
+        open: (options: { transactionId: string }) => void
+      }
     }
   }
 }

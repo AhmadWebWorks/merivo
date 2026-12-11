@@ -86,14 +86,16 @@ Deno.serve(async (req: Request) => {
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (email === user.email.toLowerCase()) return json({ error: "You are already the workspace owner." }, 409);
 
-    const [{ data: subscription }, { data: memberships }, { data: existingInvites }] = await Promise.all([
+    const [{ data: subscription }, { data: memberships }, { data: pendingInvites }] = await Promise.all([
       admin.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", ownerMembership.workspace_id).maybeSingle(),
       admin.from("workspace_memberships").select("user_id").eq("workspace_id", ownerMembership.workspace_id),
-      admin.from("workspace_invitations").select("id").eq("workspace_id", ownerMembership.workspace_id).eq("email", email).eq("status", "pending").gt("expires_at", new Date().toISOString()),
+      admin.from("workspace_invitations").select("id,email").eq("workspace_id", ownerMembership.workspace_id).eq("status", "pending").gt("expires_at", new Date().toISOString()),
     ]);
     const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status);
-    if (!premium && (memberships?.length ?? 0) >= 2) return json({ error: "Free plan allows 2 workspace users, including the owner." }, 409);
-    if ((existingInvites?.length ?? 0) > 0) return json({ error: "An invitation is already pending for this email." }, 409);
+    if ((pendingInvites ?? []).some((item) => item.email === email)) return json({ error: "An invitation is already pending for this email." }, 409);
+    if (!premium && (memberships?.length ?? 0) + (pendingInvites?.length ?? 0) >= 2) {
+      return json({ error: "Free plan allows 2 workspace users, including the owner. Pending invitations reserve an available place." }, 409);
+    }
 
     let foundUser: any = null;
     for (let page = 1; page <= 100; page += 1) {

@@ -67,8 +67,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </div>
         {periodEnd && <p className="mt-4 text-sm text-muted-foreground">{subscription?.cancel_at_period_end ? "Scheduled to end" : "Current period ends"} {periodEnd}.</p>}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Products</p><p className="mt-1 text-2xl font-semibold tabular-nums">{productsCount ?? 0}<span className="ml-1 text-sm font-normal text-muted-foreground">/ {isPremium ? "No Free cap" : "100"}</span></p></div>
-          <div className="rounded-xl bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Workspace users</p><p className="mt-1 text-2xl font-semibold tabular-nums">{membersCount ?? 0}<span className="ml-1 text-sm font-normal text-muted-foreground">/ {isPremium ? "No Free cap" : "2"}</span></p></div>
+          <div className="rounded-xl bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Products</p><p className="mt-1 text-2xl font-semibold tabular-nums">{productsCount ?? 0}<span className="ml-1 text-sm font-normal text-muted-foreground">/ {isPremium ? "100" : "20"}</span></p></div>
+          <div className="rounded-xl bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Workspace users</p><p className="mt-1 text-2xl font-semibold tabular-nums">{membersCount ?? 0}<span className="ml-1 text-sm font-normal text-muted-foreground">/ {isPremium ? "5" : "1"}</span></p></div>
         </div>
       </section>
 
@@ -76,14 +76,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         <article className={`flex flex-col rounded-2xl border bg-card p-6 ${!isPremium ? "border-primary/50 ring-1 ring-primary/15" : "border-border"}`}>
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Starter</p><h2 className="mt-2 font-heading text-2xl font-bold">Free</h2></div>{!isPremium && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Current plan</span>}</div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">Core business operations for getting started. No payment details required.</p>
-          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Up to 100 products</li><li>✓ Up to 2 workspace members, including owner</li><li>✓ Orders, inventory and customer management</li><li>✓ Core business overview and insights</li></ul>
+          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Up to 20 products</li><li>✓ 1 workspace member (owner only)</li><li>✓ Orders, inventory and customer management</li><li>✓ Basic business overview and insights</li></ul>
           <Button type="button" variant="outline" disabled className="mt-6 w-full">{!isPremium ? "Your current plan" : "Free after Premium ends"}</Button>
           <p className="mt-2 text-center text-xs text-muted-foreground">{!isPremium ? "You're already using Free. No action or payment is needed." : "Premium access is activated after payment verification."}</p>
         </article>
         <article className={`flex flex-col rounded-2xl border bg-card p-6 ${isPremium ? "border-primary/50 ring-1 ring-primary/15" : "border-border"}`}>
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">For growing teams</p><h2 className="mt-2 font-heading text-2xl font-bold">Premium</h2></div>{isPremium && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Current plan</span>}</div>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Monthly subscription with secure checkout. Removes Free plan product and workspace-user caps.</p>
-          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Unlimited products</li><li>✓ More workspace members</li><li>✓ All Free operational features</li><li>✓ Verified subscription lifecycle management</li></ul>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Monthly subscription for growing businesses. Includes expanded limits and advanced reporting tools.</p>
+          <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Up to 100 products</li><li>✓ Up to 5 workspace members, including owner</li><li>✓ Advanced Analytics: custom date ranges and CSV/Excel export</li><li>✓ Invoicing, detailed sales reports and customer purchase insights</li><li>✓ Printable receipts for delivered orders with business name and full item details</li><li>✓ All Free operational features</li></ul>
           {!isPremium && isOwner && <PremiumSubscribeButton />}
           {!isOwner && <p className="mt-6 text-sm text-muted-foreground">Only the workspace owner can change the subscription.</p>}
           {isPremium && <p className="mt-6 text-sm font-medium text-primary">Premium is active for this workspace.</p>}

@@ -42,6 +42,8 @@ Deno.serve(async (req: Request) => {
 
   if (action === "list") {
     let members: unknown[] = [];
+    let outgoingInvitations: unknown[] = [];
+    let pendingCount = 0;
     let plan = "free";
     let memberLimit: number | null = 2;
     if (ownerMembership) {
@@ -53,6 +55,15 @@ Deno.serve(async (req: Request) => {
       const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status);
       plan = premium ? "premium" : "free";
       memberLimit = premium ? null : 2;
+      const { data: pending, error: pendingError } = await admin.from("workspace_invitations")
+        .select("id,email,created_at,expires_at")
+        .eq("workspace_id", ownerMembership.workspace_id)
+        .eq("status", "pending")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+      if (pendingError) return json({ error: "Could not load pending invitations." }, 500);
+      outgoingInvitations = pending ?? [];
+      pendingCount = outgoingInvitations.length;
       members = await Promise.all((memberships ?? []).map(async (membership) => {
         const [{ data: profile }, { data: authUser }] = await Promise.all([
           admin.from("profiles").select("full_name").eq("id", membership.user_id).maybeSingle(),
@@ -77,7 +88,7 @@ Deno.serve(async (req: Request) => {
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
     if (invitationError) return json({ error: "Could not load invitations." }, 500);
-    return json({ members, plan, member_limit: memberLimit, is_owner: !!ownerMembership, invitations: invitations ?? [] });
+    return json({ members, plan, member_limit: memberLimit, is_owner: !!ownerMembership, invitations: invitations ?? [], outgoing_invitations: outgoingInvitations, pending_count: pendingCount });
   }
 
   if (action === "invite") {

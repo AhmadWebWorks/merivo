@@ -16,5 +16,18 @@ export async function startPremiumCheckout() {
     redirect("/workspace/billing?error=checkout")
   }
 
-  redirect(data.checkout_url)
+  // Paddle's default payment link may point to the marketing homepage.
+  // Keep the transaction ID and open it explicitly on our dedicated checkout route.
+  let transactionId: string | null = null
+  try {
+    transactionId = new URL(data.checkout_url).searchParams.get("_ptxn")
+  } catch {
+    transactionId = null
+  }
+
+  if (!transactionId || !/^txn_[A-Za-z0-9]+$/.test(transactionId)) {
+    redirect("/workspace/billing?error=checkout")
+  }
+
+  redirect(`/checkout?transaction_id=${encodeURIComponent(transactionId)}`)
 }

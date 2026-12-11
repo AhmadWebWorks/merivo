@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type MouseEvent } from "react"
 import Script from "next/script"
 import { Button } from "@/components/ui/button"
 import { startPremiumCheckout } from "@/app/workspace/billing/actions"
@@ -40,7 +40,11 @@ export function PremiumSubscribeButton() {
     }
   }
 
-  async function handleSubscribe() {
+  async function handleSubscribe(event: MouseEvent<HTMLButtonElement>) {
+    // This is a real button (not a link), but explicitly cancel any browser/form navigation
+    // before starting the asynchronous transaction request.
+    event.preventDefault()
+    event.stopPropagation()
     if (!window.Paddle || !sdkReady || busy) return
     setBusy(true)
     setError(null)
@@ -50,7 +54,8 @@ export function PremiumSubscribeButton() {
         setError(result.error)
         return
       }
-      // Open the Paddle overlay directly from the subscription click flow.
+      // Open the Paddle overlay after the server returns the transaction ID.
+      // No location change or payment-link redirect is used in this click path.
       window.Paddle.Checkout.open({ transactionId: result.transactionId })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Checkout could not be started.")

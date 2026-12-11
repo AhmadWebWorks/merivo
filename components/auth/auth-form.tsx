@@ -82,8 +82,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       return
     }
 
-    // A valid Auth session without a provisioned workspace is not an active Merivo
-    // account. This also fails closed if email confirmation was disabled in Supabase.
+    // Verify that this authenticated user has a workspace or a pending invitation.
+    // Email confirmation is already enforced by Supabase Auth on password sign-in.
     const { data: membership, error: membershipError } = await supabase
       .from("workspace_memberships")
       .select("workspace_id")

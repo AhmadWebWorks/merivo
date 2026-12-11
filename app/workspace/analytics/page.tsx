@@ -20,8 +20,8 @@ export default async function WorkspaceAnalyticsPage({ searchParams }: { searchP
   const params = await searchParams
   const range: Range = ranges.some((item) => item.value === params.range) ? params.range as Range : "6m"
   const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  const claims = data?.claims
+  const { data: claimsResult } = await supabase.auth.getClaims()
+  const claims = claimsResult?.claims
   const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" } : null
   if (!user) redirect("/sign-in")
   const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()

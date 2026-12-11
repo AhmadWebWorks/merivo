@@ -64,7 +64,7 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
           {pendingCount > 0 && <p className="mt-2 text-xs text-muted-foreground">{pendingCount} pending invitation{pendingCount === 1 ? "" : "s"} reserve {pendingCount === 1 ? "a place" : "places"} in this workspace.</p>}
         </section>
 
-        <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        {isPremium ? <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserPlus className="size-5"/></div><div><h2 className="font-semibold">Invite a teammate</h2><p className="text-xs text-muted-foreground">They do not need to create a business workspace of their own.</p></div></div>
           <form action={inviteWorkspaceMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <label className="min-w-0 flex-1"><span className="mb-1.5 block text-sm font-medium">Employee email</span><input name="email" type="email" required maxLength={254} placeholder="teammate@example.com" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/></label>
@@ -72,7 +72,7 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
           </form>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">New teammates can create a Merivo login from the invitation email; their account will be connected directly to this workspace. Existing accounts receive a secure sign-in link and can accept the invitation after signing in. Free workspaces allow only the owner. Premium workspaces allow up to 5 people total, including the owner.</p>
           {limit !== null && occupiedSeats >= limit && <p className="mt-2 text-xs font-medium text-destructive">Your {isPremium ? "Premium" : "Free"} workspace has reached its {limit}-person capacity, including pending invitations.</p>}
-        </section>
+        </section> : <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6"><div className="flex items-start gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5"/></div><div><h2 className="font-semibold">Team invitations are a Premium feature</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Free workspaces are owner-only. Upgrade to Premium to invite up to four additional people (five total, including the owner).</p><Button asChild size="sm" className="mt-4"><Link href="/workspace/billing">View Premium plan</Link></Button></div></div></section>}
       </>}
 
       {isOwner && outgoingInvitations.length > 0 && <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">

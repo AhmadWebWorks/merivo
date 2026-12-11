@@ -96,6 +96,15 @@ Deno.serve(async (req: Request) => {
 
   if (action === "invite") {
     if (!ownerMembership) return json({ error: "Only the workspace owner can invite team members." }, 403);
+    const { data: subscription, error: subscriptionError } = await admin
+      .from("workspace_subscriptions")
+      .select("plan_key,status")
+      .eq("workspace_id", ownerMembership.workspace_id)
+      .maybeSingle();
+    if (subscriptionError) return json({ error: "Could not verify this workspace plan." }, 500);
+    const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status);
+    if (!premium) return json({ error: "Team invitations are available on Premium. Free workspaces are owner-only." }, 403);
+
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (email === user.email.toLowerCase()) return json({ error: "You are already the workspace owner." }, 409);
@@ -129,7 +138,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The invitation could not be created. Please try again." }, 500);
     }
 
-    const appRedirect = "https://merivo-pw21.vercel.app/auth/callback?next=/workspace/team";
+    const appRedirect = "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation";
     let deliveryError: string | null = null;
 
     if (!foundUser) {

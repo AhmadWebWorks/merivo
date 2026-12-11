@@ -68,7 +68,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       return
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data: signInData, error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     })
@@ -77,19 +77,39 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       toast.error("Unable to sign in", { description: error.message })
       return
     }
+    if (!signInData.user) {
+      toast.error("Sign-in did not return an authenticated user. Please try again.")
+      return
+    }
 
-    // A valid Auth session without a provisioned workspace is not an active Merivo
-    // account. This also fails closed if email confirmation was disabled in Supabase.
+    // Verify that this authenticated user has a workspace or a pending invitation.
+    // Email confirmation is already enforced by Supabase Auth on password sign-in.
     const { data: membership, error: membershipError } = await supabase
       .from("workspace_memberships")
       .select("workspace_id")
+      .eq("user_id", signInData.user.id)
       .limit(1)
       .maybeSingle()
 
-    if (membershipError || !membership) {
-      await supabase.auth.signOut()
-      toast.error("Your email has not been verified", {
-        description: "Create your account and confirm the link sent to your inbox before signing in.",
+    if (membershipError) {
+      // A temporary database lookup failure must not destroy a valid Auth session.
+      toast.error("You're signed in, but workspace access could not be checked", {
+        description: "Your session is safe. Please refresh in a moment.",
+      })
+      return
+    }
+
+    if (!membership) {
+      const { data: invitationData, error: invitationError } = await supabase.functions.invoke("merivo-workspace-team", { body: { action: "list" } })
+      if (!invitationError && invitationData?.invitations?.length) {
+        router.push("/accept-invitation")
+        router.refresh()
+        return
+      }
+      // A missing workspace is a provisioning issue, not invalid credentials.
+      // Keep the authenticated session intact so support can resolve it safely.
+      toast.error("Your account is signed in but has no workspace yet", {
+        description: invitationError ? "We couldn't check pending invitations. Please refresh or contact support." : "Ask the workspace owner to send you an invitation.",
       })
       return
     }

@@ -59,7 +59,7 @@ function WorkspaceSidebar() {
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border/70 p-2">
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Plan and billing"><Link href="/workspace/billing" onClick={() => setOpenMobile(false)}><CreditCard/><span>Plan & billing</span></Link></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/workspace/billing")} tooltip="Plan and billing"><Link href="/workspace/billing" onClick={() => setOpenMobile(false)} aria-current={pathname.startsWith("/workspace/billing") ? "page" : undefined}><CreditCard/><span>Plan & billing</span></Link></SidebarMenuButton></SidebarMenuItem>
           <SidebarMenuItem><SidebarMenuButton asChild tooltip="Back to website"><Link href="/" onClick={() => setOpenMobile(false)}><ExternalLink/><span>Back to website</span></Link></SidebarMenuButton></SidebarMenuItem>
           <SidebarMenuItem><form action={signOut}><SidebarMenuButton type="submit" tooltip="Sign out"><LogOut/><span>Sign out</span></SidebarMenuButton></form></SidebarMenuItem>
         </SidebarMenu>
@@ -71,7 +71,7 @@ function WorkspaceSidebar() {
 
 export function WorkspaceNavigation({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const active = groups.flatMap(group => group.items).find(item => item.href === "/workspace" ? pathname === item.href : pathname.startsWith(item.href))
+  const active = groups.flatMap(group => group.items).find(item => item.href === "/workspace" ? pathname === item.href : pathname.startsWith(item.href)) ?? (pathname.startsWith("/workspace/billing") ? { label: "Plan & billing" } : undefined)
   return (
     <SidebarProvider>
       <WorkspaceSidebar />

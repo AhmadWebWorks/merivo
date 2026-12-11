@@ -25,6 +25,9 @@ Deno.serve(async (req: Request) => {
   const { data: { user }, error: authError } = await auth.auth.getUser();
   if (authError || !user || !user.email) return json({ error: "Please sign in again." }, 401);
 
+  const mailAuth = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -138,14 +141,14 @@ Deno.serve(async (req: Request) => {
       });
       if (error) deliveryError = error.message;
     } else if (!foundUser.email_confirmed_at) {
-      const { error } = await auth.auth.resend({
+      const { error } = await mailAuth.auth.resend({
         type: "signup",
         email,
         options: { emailRedirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation" },
       });
       if (error) deliveryError = error.message;
     } else {
-      const { error } = await auth.auth.signInWithOtp({
+      const { error } = await mailAuth.auth.signInWithOtp({
         email,
         options: { shouldCreateUser: false, emailRedirectTo: appRedirect },
       });

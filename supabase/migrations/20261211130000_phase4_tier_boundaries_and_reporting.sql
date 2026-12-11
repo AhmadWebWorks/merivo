@@ -123,7 +123,7 @@ declare
   v_invitation_id uuid;
 begin
   if p_email is null or p_email <> lower(trim(p_email))
-     or p_email !~ '^[^\s@]+@[^\\s@]+\.[^\\s@]+$'
+     or p_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'
      or char_length(p_email) > 254 then
     raise exception 'Invalid invitation email' using errcode = '22023';
   end if;

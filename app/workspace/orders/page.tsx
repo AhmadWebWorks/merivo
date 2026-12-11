@@ -24,9 +24,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
     supabase.from("orders").select("id, number, status, channel, total, created_at").eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }),
     supabase.from("products").select("id, name, sku, price, stock").eq("workspace_id", membership.workspace_id).eq("status", "active").order("name"),
     supabase.from("customers").select("id, name").eq("workspace_id", membership.workspace_id).order("name"),
-    supabase.from("workspaces").select("currency").eq("id", membership.workspace_id).maybeSingle(),\n    supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(), 
+    supabase.from("workspaces").select("currency").eq("id", membership.workspace_id).maybeSingle(),
+    supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(), 
   ])
-  const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)\n  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: workspace?.currency ?? "USD", maximumFractionDigits: 2 }).format(value)
+  const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
+  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: workspace?.currency ?? "USD", maximumFractionDigits: 2 }).format(value)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

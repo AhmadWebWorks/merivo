@@ -130,8 +130,7 @@ Deno.serve(async (req: Request) => {
     }).select("id").single();
     if (insertError || !invitation) return json({ error: "The invitation could not be created. Please try again." }, 500);
 
-    const redirectTo = `${supabaseUrl.replace(/\/$/, "")}/auth/v1/verify?type=invite`;
-    const appRedirect = Deno.env.get("MERIVO_AUTH_REDIRECT_URL") || "https://merivo-pw21.vercel.app/auth/callback?next=/workspace";
+    const appRedirect = "https://merivo-pw21.vercel.app/auth/callback?next=/workspace/team";
     let deliveryError: string | null = null;
 
     if (!foundUser) {

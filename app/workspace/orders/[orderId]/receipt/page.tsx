@@ -18,8 +18,11 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ o
     supabase.from("workspaces").select("name,currency").eq("id", membership.workspace_id).maybeSingle(),
     supabase.from("orders").select("id,number,status,channel,total,created_at,notes,customers(name,email,phone,city,country),order_items(name,sku,quantity,price)")
       .eq("id", orderId).eq("workspace_id", membership.workspace_id).maybeSingle(),
+    supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(),
   ])
-  if (!order) redirect("/workspace/orders?error=receipt")\n  const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)\n  if (!isPremium) redirect("/workspace/billing")
+  if (!order) redirect("/workspace/orders?error=receipt")
+  const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
+  if (!isPremium) redirect("/workspace/billing")
   const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers
   const currency = workspace?.currency ?? "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(value)

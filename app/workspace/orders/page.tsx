@@ -13,9 +13,11 @@ type SearchParams = Promise<{ created?: string; updated?: string; error?: string
 export default async function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: claimsResult } = await supabase.auth.getClaims()
+  const claims = claimsResult?.claims
+  const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" } : null
   if (!user) redirect("/sign-in")
-  const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id", user.id).order("created_at").limit(1).maybeSingle()
+  const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
 
   const [{ data: orders, error }, { data: products }, { data: customers }, { data: workspace }] = await Promise.all([

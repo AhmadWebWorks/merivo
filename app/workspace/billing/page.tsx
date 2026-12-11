@@ -13,7 +13,9 @@ type SearchParams = Promise<{ error?: string }>
 export default async function BillingPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: claimsResult } = await supabase.auth.getClaims()
+  const claims = claimsResult?.claims
+  const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" } : null
   if (!user) redirect("/sign-in")
 
   const { data: membership } = await supabase

@@ -77,6 +77,10 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       toast.error("Unable to sign in", { description: error.message })
       return
     }
+    if (!signInData.user) {
+      toast.error("Sign-in did not return an authenticated user. Please try again.")
+      return
+    }
 
     // A valid Auth session without a provisioned workspace is not an active Merivo
     // account. This also fails closed if email confirmation was disabled in Supabase.

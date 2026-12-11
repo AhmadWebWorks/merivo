@@ -57,8 +57,8 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
       {isOwner && <>
         <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5"/></div><div><h2 className="font-semibold">Workspace capacity</h2><p className="text-xs text-muted-foreground">{isPremium ? "Premium workspace" : "Free plan includes the owner and one teammate."}</p></div></div>
-            <p className="text-lg font-semibold tabular-nums">{occupiedSeats} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? "Unlimited"}</span></p>
+            <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5"/></div><div><h2 className="font-semibold">Workspace capacity</h2><p className="text-xs text-muted-foreground">{isPremium ? "Premium workspace · up to five people including the owner." : "Free workspace · owner only. Upgrade to Premium to invite a team."}</p></div></div>
+            <p className="text-lg font-semibold tabular-nums">{occupiedSeats} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? 5}</span></p>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: limit ? `${Math.min(100, occupiedSeats / limit * 100)}%` : "100%" }}/></div>
           {pendingCount > 0 && <p className="mt-2 text-xs text-muted-foreground">{pendingCount} pending invitation{pendingCount === 1 ? "" : "s"} reserve {pendingCount === 1 ? "a place" : "places"} in this workspace.</p>}
@@ -68,10 +68,10 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
           <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserPlus className="size-5"/></div><div><h2 className="font-semibold">Invite a teammate</h2><p className="text-xs text-muted-foreground">They do not need to create a business workspace of their own.</p></div></div>
           <form action={inviteWorkspaceMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <label className="min-w-0 flex-1"><span className="mb-1.5 block text-sm font-medium">Employee email</span><input name="email" type="email" required maxLength={254} placeholder="teammate@example.com" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/></label>
-            <div className="flex items-end"><Button type="submit" disabled={!isPremium && occupiedSeats >= 2} className="w-full sm:w-auto"><MailCheck className="mr-2 size-4"/>Send invitation</Button></div>
+            <div className="flex items-end"><Button type="submit" disabled={limit !== null && occupiedSeats >= limit} className="w-full sm:w-auto"><MailCheck className="mr-2 size-4"/>Send invitation</Button></div>
           </form>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">New teammates can create a Merivo login from the invitation email; their account will be connected directly to this workspace. Existing accounts receive a secure sign-in link and can accept the invitation after signing in. Free workspaces allow 2 people total, including the owner.</p>
-          {!isPremium && occupiedSeats >= 2 && <p className="mt-2 text-xs font-medium text-destructive">Your Free workspace has reached its 2-person capacity, including pending invitations.</p>}
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">New teammates can create a Merivo login from the invitation email; their account will be connected directly to this workspace. Existing accounts receive a secure sign-in link and can accept the invitation after signing in. Free workspaces allow only the owner. Premium workspaces allow up to 5 people total, including the owner.</p>
+          {limit !== null && occupiedSeats >= limit && <p className="mt-2 text-xs font-medium text-destructive">Your {isPremium ? "Premium" : "Free"} workspace has reached its {limit}-person capacity, including pending invitations.</p>}
         </section>
       </>}
 

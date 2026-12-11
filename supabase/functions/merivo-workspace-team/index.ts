@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     let outgoingInvitations: unknown[] = [];
     let pendingCount = 0;
     let plan = "free";
-    let memberLimit: number | null = 2;
+    let memberLimit: number | null = 1;
     if (ownerMembership) {
       const [{ data: subscription }, { data: memberships, error: membersError }] = await Promise.all([
         admin.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", ownerMembership.workspace_id).maybeSingle(),
@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       if (membersError) return json({ error: "Could not load workspace members." }, 500);
       const premium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status);
       plan = premium ? "premium" : "free";
-      memberLimit = premium ? null : 2;
+      memberLimit = premium ? 5 : 1;
       const { data: pending, error: pendingError } = await admin.from("workspace_invitations")
         .select("id,email,created_at,expires_at")
         .eq("workspace_id", ownerMembership.workspace_id)

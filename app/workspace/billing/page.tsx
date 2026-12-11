@@ -82,7 +82,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </article>
         <article className={`flex flex-col rounded-2xl border bg-card p-6 ${isPremium ? "border-primary/50 ring-1 ring-primary/15" : "border-border"}`}>
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">For growing teams</p><h2 className="mt-2 font-heading text-2xl font-bold">Premium</h2></div>{isPremium && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Current plan</span>}</div>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Monthly subscription for growing businesses. Includes expanded limits and advanced reporting tools.</p>\n          <p className="mt-4"><span className="font-heading text-4xl font-bold tracking-tight">$13.99</span><span className="ml-2 text-sm text-muted-foreground">USD / month</span></p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Monthly subscription for growing businesses. Includes expanded limits and advanced reporting tools.</p>
+          <p className="mt-4"><span className="font-heading text-4xl font-bold tracking-tight">$13.99</span><span className="ml-2 text-sm text-muted-foreground">USD / month</span></p>
           <ul className="mt-5 flex-1 space-y-3 text-sm"><li>✓ Up to 100 products</li><li>✓ Up to 5 workspace members, including owner</li><li>✓ Advanced Analytics: custom date ranges and CSV/Excel export</li><li>✓ Invoicing, detailed sales reports and customer purchase insights</li><li>✓ Printable receipts for delivered orders with business name and full item details</li><li>✓ All Free operational features</li></ul>
           {!isPremium && isOwner && <PremiumSubscribeButton />}
           {!isOwner && <p className="mt-6 text-sm text-muted-foreground">Only the workspace owner can change the subscription.</p>}

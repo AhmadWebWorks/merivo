@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
     if ((memberships ?? []).some((item) => item.role === "owner" && item.user_id === user.id)) {
-      let foundUser = null;
+      let foundUser: { id: string; email?: string; email_confirmed_at?: string | null } | null = null;
       for (let page = 1; page <= 100; page += 1) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         if (error) return json({ error: "Could not look up that Merivo account." }, 502);

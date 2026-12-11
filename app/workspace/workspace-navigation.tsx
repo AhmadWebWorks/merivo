@@ -21,7 +21,7 @@ const groups = [
     { href: "/workspace/customers", label: "Customers", icon: Users },
   ] },
   { label: "Insights", items: [{ href: "/workspace/analytics", label: "Analytics", icon: BarChart3 }] },
-  { label: "Workspace", items: [{ href: "/workspace/settings", label: "Settings", icon: Settings }] },
+  { label: "Workspace", items: [{ href: "/workspace/team", label: "Team members", icon: Users }, { href: "/workspace/settings", label: "Settings", icon: Settings }] },
 ]
 
 function WorkspaceSidebar() {
@@ -59,8 +59,8 @@ function WorkspaceSidebar() {
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border/70 p-2">
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Plan and billing"><Link href="/workspace/billing"><CreditCard/><span>Plan & billing</span></Link></SidebarMenuButton></SidebarMenuItem>
-          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Back to website"><Link href="/"><ExternalLink/><span>Back to website</span></Link></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Plan and billing"><Link href="/workspace/billing" onClick={() => setOpenMobile(false)}><CreditCard/><span>Plan & billing</span></Link></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Back to website"><Link href="/" onClick={() => setOpenMobile(false)}><ExternalLink/><span>Back to website</span></Link></SidebarMenuButton></SidebarMenuItem>
           <SidebarMenuItem><form action={signOut}><SidebarMenuButton type="submit" tooltip="Sign out"><LogOut/><span>Sign out</span></SidebarMenuButton></form></SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

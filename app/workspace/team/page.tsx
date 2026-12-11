@@ -11,6 +11,7 @@ export const metadata = { title: "Team members · Merivo", robots: { index: fals
 type SearchParams = Promise<{ error?: string; success?: string }>
 type TeamMember = { id: string; user_id: string; role: string; created_at: string; full_name: string; email: string }
 type Invitation = { id: string; email: string; expires_at: string; workspaces?: { name?: string } | null }
+type OutgoingInvitation = { id: string; email: string; expires_at: string }
 
 export default async function WorkspaceTeamPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
@@ -21,9 +22,12 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
   const { data, error } = await supabase.functions.invoke("merivo-workspace-team", { body: { action: "list" } })
   const members = (data?.members ?? []) as TeamMember[]
   const invitations = (data?.invitations ?? []) as Invitation[]
+  const outgoingInvitations = (data?.outgoing_invitations ?? []) as OutgoingInvitation[]
+  const pendingCount = Number(data?.pending_count ?? 0)
   const isOwner = data?.is_owner === true
   const limit = data?.member_limit as number | null
   const isPremium = data?.plan === "premium"
+  const occupiedSeats = members.length + pendingCount
   const successMessage = params.success === "invited" ? "Invitation email sent. Your teammate can accept it from their email." : params.success === "removed" ? "Team member removed." : null
 
   return (
@@ -53,21 +57,27 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
         <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5"/></div><div><h2 className="font-semibold">Workspace capacity</h2><p className="text-xs text-muted-foreground">{isPremium ? "Premium workspace" : "Free plan includes the owner and one teammate."}</p></div></div>
-            <p className="text-lg font-semibold tabular-nums">{members.length} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? "Unlimited"}</span></p>
+            <p className="text-lg font-semibold tabular-nums">{occupiedSeats} <span className="text-sm font-normal text-muted-foreground">/ {limit ?? "Unlimited"}</span></p>
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: limit ? `${Math.min(100, members.length / limit * 100)}%` : "100%" }}/></div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: limit ? `${Math.min(100, occupiedSeats / limit * 100)}%` : "100%" }}/></div>
+          {pendingCount > 0 && <p className="mt-2 text-xs text-muted-foreground">{pendingCount} pending invitation{pendingCount === 1 ? "" : "s"} reserve {pendingCount === 1 ? "a place" : "places"} in this workspace.</p>}
         </section>
 
         <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserPlus className="size-5"/></div><div><h2 className="font-semibold">Invite a teammate</h2><p className="text-xs text-muted-foreground">They do not need to create a business workspace of their own.</p></div></div>
           <form action={inviteWorkspaceMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <label className="min-w-0 flex-1"><span className="mb-1.5 block text-sm font-medium">Employee email</span><input name="email" type="email" required maxLength={254} placeholder="teammate@example.com" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/></label>
-            <div className="flex items-end"><Button type="submit" disabled={!isPremium && members.length >= 2} className="w-full sm:w-auto"><MailCheck className="mr-2 size-4"/>Send invitation</Button></div>
+            <div className="flex items-end"><Button type="submit" disabled={!isPremium && occupiedSeats >= 2} className="w-full sm:w-auto"><MailCheck className="mr-2 size-4"/>Send invitation</Button></div>
           </form>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">New teammates can create a Merivo login from the invitation email; their account will be connected directly to this workspace. Existing accounts receive a secure sign-in link and can accept the invitation after signing in. Free workspaces allow 2 people total, including the owner.</p>
-          {!isPremium && members.length >= 2 && <p className="mt-2 text-xs font-medium text-destructive">Your Free workspace has reached its 2-member limit.</p>}
+          {!isPremium && occupiedSeats >= 2 && <p className="mt-2 text-xs font-medium text-destructive">Your Free workspace has reached its 2-person capacity, including pending invitations.</p>}
         </section>
       </>}
+
+      {isOwner && outgoingInvitations.length > 0 && <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Pending invitations</h2><p className="mt-1 text-xs text-muted-foreground">These invitations reserve your available team seats.</p></div>
+        <div className="divide-y divide-border">{outgoingInvitations.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm font-medium">{invitation.email}</p><p className="text-xs text-muted-foreground">Expires {new Date(invitation.expires_at).toLocaleDateString()}</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">Awaiting response</span></div>)}</div>
+      </section>}
 
       {isOwner && <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
         <div className="border-b border-border px-5 py-4"><h2 className="font-semibold">People with access</h2><p className="mt-1 text-xs text-muted-foreground">Only workspace owners can add or remove members.</p></div>

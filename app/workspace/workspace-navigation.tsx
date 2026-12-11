@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, Boxes, CreditCard, ExternalLink, LayoutDashboard, LogOut, Package, Settings, ShoppingCart, Users } from "lucide-react"
+import { BarChart3, Boxes, CreditCard, ExternalLink, FileBarChart, LayoutDashboard, LogOut, Package, Settings, ShoppingCart, Users } from "lucide-react"
 import { LogoMark } from "@/components/brand/logo"
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
@@ -20,7 +20,7 @@ const groups = [
     { href: "/workspace/inventory", label: "Inventory", icon: Boxes },
     { href: "/workspace/customers", label: "Customers", icon: Users },
   ] },
-  { label: "Insights", items: [{ href: "/workspace/analytics", label: "Analytics", icon: BarChart3 }] },
+  { label: "Insights", items: [{ href: "/workspace/analytics", label: "Analytics", icon: BarChart3 }, { href: "/workspace/reports", label: "Sales reports", icon: FileBarChart }] },
   { label: "Workspace", items: [{ href: "/workspace/team", label: "Team members", icon: Users }, { href: "/workspace/settings", label: "Settings", icon: Settings }] },
 ]
 

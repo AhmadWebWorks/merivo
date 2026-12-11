@@ -37,8 +37,8 @@ Deno.serve(async (req: Request) => {
     .order("created_at", { ascending: false });
   if (ownMembershipError) return json({ error: "Could not load workspace access." }, 500);
 
-  const ownerMembership = (ownMemberships ?? []).find((item) => item.role === "owner");
-  const currentWorkspaceId = ownerMembership?.workspace_id ?? ownMemberships?.[0]?.workspace_id;
+  const activeMembership = ownMemberships?.[0] ?? null;
+  const ownerMembership = activeMembership?.role === "owner" ? activeMembership : null;
 
   if (action === "list") {
     let members: unknown[] = [];
@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
 
     if (!foundUser) {
       const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: appRedirect,
+        redirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation",
         data: { merivo_workspace_invitation: invitation.id },
       });
       if (error) deliveryError = error.message;
@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
       const { error } = await auth.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: appRedirect },
+        options: { emailRedirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation" },
       });
       if (error) deliveryError = error.message;
     } else {

@@ -46,7 +46,7 @@ export async function createProduct(formData: FormData) {
     status: "active",
   })
 
-  if (error) redirect("/workspace/products?error=save")
+  if (error) redirect(error.code === "23514" ? "/workspace/products?error=limit" : "/workspace/products?error=save")
   revalidatePath("/workspace/products")
   revalidatePath("/workspace")
   redirect("/workspace/products?created=1")
@@ -254,4 +254,63 @@ export async function deleteCustomer(formData: FormData) {
   if (error) redirect("/workspace/customers?error=delete")
   revalidatePath("/workspace/customers")
   redirect("/workspace/customers?deleted=1")
+}
+
+
+async function getPremiumWorkspace() {
+  const context = await getOwnedWorkspace()
+  const { data: subscription } = await context.supabase
+    .from("workspace_subscriptions")
+    .select("plan_key,status")
+    .eq("workspace_id", context.workspaceId)
+    .maybeSingle()
+  if (subscription?.plan_key !== "premium" || !["active", "trialing"].includes(subscription.status)) {
+    redirect("/workspace/reports?error=premium")
+  }
+  return context
+}
+
+export async function issueInvoice(formData: FormData) {
+  const orderId = String(formData.get("order_id") ?? "").trim()
+  if (!orderId) redirect("/workspace/reports?error=invoice")
+  const { supabase, workspaceId } = await getPremiumWorkspace()
+  const { data: order } = await supabase.from("orders")
+    .select("id,number,status,invoice_status")
+    .eq("id", orderId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle()
+  if (!order || order.status === "cancelled") redirect("/workspace/reports?error=invoice")
+  if (order.invoice_status !== "not_issued") redirect("/workspace/reports?error=invoice-exists")
+  const issuedAt = new Date()
+  const dueAt = new Date(issuedAt)
+  dueAt.setDate(dueAt.getDate() + 14)
+  const { error } = await supabase.from("orders").update({
+    invoice_status: "issued",
+    invoice_number: `INV-${order.number}`,
+    invoice_issued_at: issuedAt.toISOString(),
+    invoice_due_at: dueAt.toISOString(),
+  }).eq("id", order.id).eq("workspace_id", workspaceId).eq("invoice_status", "not_issued")
+  if (error) redirect("/workspace/reports?error=invoice")
+  revalidatePath("/workspace/reports")
+  redirect("/workspace/reports?invoice=issued")
+}
+
+export async function updateInvoiceStatus(formData: FormData) {
+  const orderId = String(formData.get("order_id") ?? "").trim()
+  const status = String(formData.get("invoice_status") ?? "").trim()
+  if (!orderId || !["paid", "overdue"].includes(status)) redirect("/workspace/reports?error=invoice")
+  const { supabase, workspaceId } = await getPremiumWorkspace()
+  const { data: order } = await supabase.from("orders")
+    .select("id,invoice_status")
+    .eq("id", orderId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle()
+  if (!order || !["issued", "overdue", "paid"].includes(order.invoice_status)) redirect("/workspace/reports?error=invoice")
+  const { error } = await supabase.from("orders").update({
+    invoice_status: status,
+    invoice_paid_at: status === "paid" ? new Date().toISOString() : null,
+  }).eq("id", order.id).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/reports?error=invoice")
+  revalidatePath("/workspace/reports")
+  redirect("/workspace/reports?invoice=updated")
 }

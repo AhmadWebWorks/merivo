@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { UserPlus, Users, ShieldCheck, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -27,7 +28,7 @@ export default async function WorkspaceTeamPage({ searchParams }: { searchParams
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace · People</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Team members</h1><p className="mt-2 text-sm text-muted-foreground">Manage who can access this business workspace.</p></div>
-        <Button asChild variant="outline"><a href="/workspace">Back to overview</a></Button>
+        <Button asChild variant="outline"><Link href="/workspace">Back to overview</Link></Button>
       </div>
 
       {errorMessage && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage}</p>}

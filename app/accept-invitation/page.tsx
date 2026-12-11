@@ -7,7 +7,8 @@ export const metadata: Metadata = { title: "Accept invitation · Merivo", robots
 
 export default async function AcceptInvitationPage() {
   const supabase = await createClient()
-  const { data: { claims } } = await supabase.auth.getClaims()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
   if (!claims?.sub) redirect("/sign-in?next=/accept-invitation")
   return <AcceptInvitationForm />
 }

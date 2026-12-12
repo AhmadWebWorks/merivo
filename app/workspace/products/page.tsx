@@ -7,7 +7,7 @@ import { createProduct, updateProduct, deleteProduct } from "../actions"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Products · Merivo", robots: { index: false } }
-type SearchParams = Promise<{ created?: string; updated?: string; deleted?: string; error?: string }>
+type SearchParams = Promise<{ created?: string; updated?: string; deleted?: string; error?: string; status?: string; stock?: string }>
 
 export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
@@ -26,6 +26,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const productLimit = isPremium ? 100 : 20
   const productCount = count ?? products?.length ?? 0
   const atProductLimit = productCount >= productLimit
+  const statuses = ["all", "active", "draft", "archived"]
+  const stockFilters = ["all", "healthy", "low", "out"]
+  const selectedStatus = statuses.includes(params.status ?? "all") ? params.status ?? "all" : "all"
+  const selectedStock = stockFilters.includes(params.stock ?? "all") ? params.stock ?? "all" : "all"
+  const filteredProducts = (products ?? []).filter(product => (selectedStatus === "all" || product.status === selectedStatus) && (selectedStock === "all" || (selectedStock === "out" ? product.stock <= 0 : selectedStock === "low" ? product.stock > 0 && product.stock <= product.reorder_level : product.stock > product.reorder_level)))
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: workspace?.currency ?? "USD", maximumFractionDigits: 2 }).format(value)
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -37,9 +42,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
       {error && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">Products could not be loaded.</p>}
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4"><div><h2 className="font-semibold">Product catalogue</h2><p className="text-xs text-muted-foreground">{productCount} of {productLimit} products used · {isPremium ? "Premium" : "Free"}</p></div><Package className="size-5 text-muted-foreground"/></div>
-          {products?.length ? <div className="divide-y divide-border">{products.map(product=><article key={product.id} className="px-5 py-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.sku || "No SKU"} · {product.category_name || "Uncategorised"} · Stock {product.stock}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{money(Number(product.price))}</p><p className="text-xs capitalize text-muted-foreground">{product.status}</p></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4"><div><h2 className="font-semibold">Product catalogue</h2><p className="text-xs text-muted-foreground">{productCount} of {productLimit} products used · {isPremium ? "Premium" : "Free"}</p></div><Package className="size-5 text-muted-foreground"/></div>
+          <form method="get" className="flex flex-wrap gap-2 border-b border-border bg-muted/20 px-5 py-3"><select name="status" defaultValue={selectedStatus} aria-label="Filter by product status" className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="all">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select><select name="stock" defaultValue={selectedStock} aria-label="Filter by stock health" className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="all">All stock levels</option><option value="healthy">Healthy</option><option value="low">Low stock</option><option value="out">Out of stock</option></select><Button type="submit" variant="outline" size="sm">Apply filters</Button></form>
+          {filteredProducts.length ? <div className="divide-y divide-border">{filteredProducts.map(product=><article key={product.id} className="px-5 py-4">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.sku || "No SKU"} · {product.category_name || "Uncategorised"} · Stock {product.stock} · Reorder at {product.reorder_level} · Added {new Date(product.created_at).toLocaleDateString()}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{money(Number(product.price))}</p><p className="text-xs capitalize text-muted-foreground">{product.status}</p></div></div>
             <details className="mt-3"><summary className="w-fit cursor-pointer text-xs font-medium text-primary">Edit product details</summary>
               <form action={updateProduct} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="id" value={product.id}/>
@@ -65,6 +71,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
             <label className="block text-sm font-medium">SKU <span className="font-normal text-muted-foreground">(optional)</span><input name="sku" maxLength={80} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="SKU-001"/></label>
             <label className="block text-sm font-medium">Category<input name="category_name" maxLength={80} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Accessories"/></label>
             <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-medium">Price<input required name="price" type="number" min="0" step="0.01" defaultValue="0" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-sm font-medium">Cost<input required name="cost" type="number" min="0" step="0.01" defaultValue="0" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label></div>
+            <label className="block text-sm font-medium">Reorder level<input name="reorder_level" type="number" min="0" max="100000" step="1" defaultValue="5" className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label>
             <label className="block text-sm font-medium">Description<textarea name="description" rows={3} className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"/></label>
             <p className="text-xs leading-5 text-muted-foreground">New products start with zero stock. Use Inventory to add stock. SKU is optional and unique within your workspace when provided.</p>
             <Button type="submit" className="w-full">Save product</Button>

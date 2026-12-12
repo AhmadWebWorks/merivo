@@ -27,19 +27,20 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     return <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><section className="rounded-2xl border border-destructive/30 bg-card p-8"><h1 className="text-2xl font-bold">Workspace unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Your account is signed in, but Merivo could not load its business workspace. Your data has not been changed.</p><form action={signOut} className="mt-5"><Button type="submit" variant="outline">Sign out safely</Button></form></section></main>
   }
 
-  const [{ data: orders }, { data: products }, { data: subscription }] = await Promise.all([
+  const [{ data: orders }, { data: products }, { data: subscription }, { data: salesMetrics }] = await Promise.all([
     supabase.from("orders").select("id,number,status,channel,total,created_at,customers(name)")
-      .eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(100),
+      .eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(6),
     supabase.from("products").select("id,name,sku,stock,reorder_level,status")
       .eq("workspace_id", workspace.id).neq("status", "archived").order("stock", { ascending: true }).limit(100),
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", workspace.id).maybeSingle(),
+    supabase.rpc("merivo_workspace_dashboard_metrics"),
   ])
   const currency = workspace.currency || "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
-  const validOrders = (orders ?? []).filter(order => order.status !== "cancelled")
-  const revenue = validOrders.reduce((sum, order) => sum + Number(order.total), 0)
-  const average = validOrders.length ? revenue / validOrders.length : 0
-  const pending = (orders ?? []).filter(order => ["pending", "processing"].includes(order.status)).length
+  const revenue = Number(salesMetrics?.revenue ?? 0)
+  const average = Number(salesMetrics?.average_order_value ?? 0)
+  const pending = Number(salesMetrics?.pending_orders ?? 0)
+  const walkInOrders = Number(salesMetrics?.walk_in_orders ?? 0)
   const lowStock = (products ?? []).filter(product => product.stock > 0 && product.stock <= product.reorder_level)
   const outOfStock = (products ?? []).filter(product => product.stock <= 0)
   const recentOrders = (orders ?? []).slice(0, 6)
@@ -60,7 +61,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-2xl border border-border bg-card p-5 sm:col-span-2"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Sales revenue</p><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{money(revenue)}</p><p className="mt-1 text-xs text-muted-foreground">All non-cancelled orders · {validOrders.length} sales · every channel, including walk-ins</p><div className="mt-5 flex flex-wrap gap-5 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Average order value</p><p className="mt-1 font-semibold tabular-nums">{money(average)}</p></div><div><p className="text-xs text-muted-foreground">Awaiting fulfilment</p><p className="mt-1 font-semibold tabular-nums">{pending}</p></div></div></article>
+        <article className="rounded-2xl border border-border bg-card p-5 sm:col-span-2"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Sales revenue</p><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{money(revenue)}</p><p className="mt-1 text-xs text-muted-foreground">All non-cancelled orders · {Number(salesMetrics?.orders ?? 0)} sales · {walkInOrders} walk-in orders · all channels</p><div className="mt-5 flex flex-wrap gap-5 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Average order value</p><p className="mt-1 font-semibold tabular-nums">{money(average)}</p></div><div><p className="text-xs text-muted-foreground">Awaiting fulfilment</p><p className="mt-1 font-semibold tabular-nums">{pending}</p></div></div></article>
         {statCards.map(({label,value,hint,href,icon:Icon}) => <Link key={label} href={href} className="group rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-muted/30"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{label}</p><Icon className="size-5 text-muted-foreground"/></div><p className="mt-3 text-3xl font-bold tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{hint}</p><span className="mt-4 inline-flex items-center text-xs font-semibold text-primary">View details <ArrowRight className="ml-1 size-3.5 transition group-hover:translate-x-1"/></span></Link>)}
       </section>
 

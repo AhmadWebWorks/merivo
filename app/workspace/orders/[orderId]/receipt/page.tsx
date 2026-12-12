@@ -15,7 +15,7 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ o
     .select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
   const [{ data: workspace }, { data: order }, { data: subscription }] = await Promise.all([
-    supabase.from("workspaces").select("name,currency").eq("id", membership.workspace_id).maybeSingle(),
+    supabase.from("workspaces").select("name,currency,timezone").eq("id", membership.workspace_id).maybeSingle(),
     supabase.from("orders").select("id,number,status,channel,total,created_at,notes,customers(name,email,phone,city,country),order_items(name,sku,quantity,price)")
       .eq("id", orderId).eq("workspace_id", membership.workspace_id).maybeSingle(),
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(),
@@ -26,7 +26,8 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ o
   const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers
   const currency = workspace?.currency ?? "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
-  const date = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" }).format(new Date(order.created_at))
+  const timeZone = workspace?.timezone || "Asia/Karachi"
+  const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeStyle: "short", timeZone }).format(new Date(order.created_at))
 
   return <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
     <style>{`@media print { @page { margin: 14mm; } body * { visibility: hidden !important; } .receipt-print, .receipt-print * { visibility: visible !important; } .receipt-print { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; border: 0 !important; box-shadow: none !important; } .no-print { display: none !important; } }`}</style>

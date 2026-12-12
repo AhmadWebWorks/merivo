@@ -60,7 +60,7 @@ export function AcceptInvitationForm({ invitations, requiresPassword }: { invita
         <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="size-5"/></div>
         <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Workspace invitation</p>
         <h1 className="mt-2 font-heading text-2xl font-bold">{requiresPassword ? "Set your password to join" : "Accept your workspace invitation"}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">requiresPassword ? "Create and confirm a password for your new Merivo account, then join the business workspace that invited you." : "Your secure email link has signed you in. Accept the invitation below to join the business workspace that invited you."</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{requiresPassword ? "Create and confirm a password for your new Merivo account, then join the business workspace that invited you." : "Your secure email link has signed you in. Accept the invitation below to join the business workspace that invited you."}</p>
 
         <div className="mt-6 space-y-3">
           {invitations.map(invitation => (

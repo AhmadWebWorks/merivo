@@ -1,10 +1,9 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Activity, ArrowRight, Boxes, ContactRound, CreditCard, DollarSign, Package, Plus, Receipt, ShoppingCart, TrendingUp, Users } from "lucide-react"
+import { Activity, ArrowRight, Boxes, ContactRound, DollarSign, Package, Plus, Receipt, ShoppingCart, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { WorkspaceRevenueChart } from "@/components/analytics/workspace-revenue-chart"
-import { signOut } from "./sign-out"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Overview · Merivo", robots: { index: false } }

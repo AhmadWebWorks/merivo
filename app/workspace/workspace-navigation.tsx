@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { signOut } from "./sign-out"
 import { WorkspaceSearch } from "@/components/workspace/workspace-search"
 import { WorkspaceThemeToggle } from "@/components/workspace/workspace-theme-toggle"
+import { WorkspaceIdentityMenu } from "@/components/workspace/workspace-identity-menu"
 
 const groups = [
   { label: "Business", items: [{ href: "/workspace", label: "Overview", icon: LayoutDashboard }] },
@@ -71,7 +72,7 @@ function WorkspaceSidebar() {
   )
 }
 
-export function WorkspaceNavigation({ children }: { children: React.ReactNode }) {
+export function WorkspaceNavigation({ children, identity }: { children: React.ReactNode; identity: { name: string; email: string; role: string; workspaceName: string; workspaceId: string } }) {
   const pathname = usePathname()
   const active = groups.flatMap(group => group.items).find(item => item.href === "/workspace" ? pathname === item.href : pathname.startsWith(item.href)) ?? (pathname.startsWith("/workspace/billing") ? { label: "Plan & billing" } : undefined)
   return (
@@ -82,7 +83,7 @@ export function WorkspaceNavigation({ children }: { children: React.ReactNode })
           <SidebarTrigger className="-ml-1 rounded-lg" />
           <span aria-hidden="true" className="h-5 w-px bg-border/80" />
           <div className="min-w-0"><p className="truncate text-[13px] font-semibold">{active?.label ?? "Workspace"}</p><p className="hidden text-[10px] text-muted-foreground sm:block">Your business workspace</p></div>
-          <div className="ml-auto flex items-center gap-2"><WorkspaceSearch /><WorkspaceThemeToggle /></div>
+          <div className="ml-auto flex items-center gap-2"><WorkspaceSearch /><WorkspaceThemeToggle /><WorkspaceIdentityMenu {...identity} /></div>
         </header>
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-5 sm:px-5 md:px-7 md:py-7 xl:px-8">
           <div className="flex-1">{children}</div>

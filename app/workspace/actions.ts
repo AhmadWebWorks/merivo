@@ -292,13 +292,19 @@ export async function issueInvoice(formData: FormData) {
   const issuedAt = new Date()
   const dueAt = new Date(issuedAt)
   dueAt.setDate(dueAt.getDate() + 14)
-  const { error } = await supabase.from("orders").update({
+  const { data: updatedOrder, error } = await supabase.from("orders").update({
     invoice_status: "issued",
     invoice_number: `INV-${order.number}`,
     invoice_issued_at: issuedAt.toISOString(),
     invoice_due_at: dueAt.toISOString(),
   }).eq("id", order.id).eq("workspace_id", workspaceId).eq("invoice_status", "not_issued")
-  if (error) redirect("/workspace/reports?error=invoice")
+    .select("id,invoice_status,invoice_number,invoice_issued_at,invoice_due_at")
+    .maybeSingle()
+  if (error) {
+    console.error("Invoice issuance failed:", { code: error.code, message: error.message, orderId: order.id, workspaceId })
+    redirect("/workspace/reports?error=invoice")
+  }
+  if (!updatedOrder) redirect("/workspace/reports?error=invoice-conflict")
   revalidatePath("/workspace/reports")
   redirect("/workspace/reports?invoice=issued")
 }
@@ -314,11 +320,17 @@ export async function updateInvoiceStatus(formData: FormData) {
     .eq("workspace_id", workspaceId)
     .maybeSingle()
   if (!order || !["issued", "overdue", "paid"].includes(order.invoice_status)) redirect("/workspace/reports?error=invoice")
-  const { error } = await supabase.from("orders").update({
+  const { data: updatedOrder, error } = await supabase.from("orders").update({
     invoice_status: status,
     invoice_paid_at: status === "paid" ? new Date().toISOString() : null,
   }).eq("id", order.id).eq("workspace_id", workspaceId)
-  if (error) redirect("/workspace/reports?error=invoice")
+    .select("id,invoice_status,invoice_paid_at")
+    .maybeSingle()
+  if (error) {
+    console.error("Invoice status update failed:", { code: error.code, message: error.message, orderId: order.id, workspaceId })
+    redirect("/workspace/reports?error=invoice")
+  }
+  if (!updatedOrder) redirect("/workspace/reports?error=invoice-conflict")
   revalidatePath("/workspace/reports")
   redirect("/workspace/reports?invoice=updated")
 }

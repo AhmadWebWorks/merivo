@@ -50,6 +50,7 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
       </TabsList>
       <TabsContent value="business" className="max-w-3xl">
         <form action={updateWorkspaceSettings} className="overflow-hidden rounded-2xl border border-border bg-card">
+          <input type="hidden" name="full_name" value={name}/>
           <div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Business profile</h2><p className="mt-1 text-xs text-muted-foreground">Business details can appear on invoices, receipts and customer communications.</p></div>
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <label className="text-sm font-medium">Business name<input required name="business_name" defaultValue={businessName} disabled={!canManage} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-60"/></label>

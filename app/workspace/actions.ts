@@ -163,6 +163,23 @@ export async function adjustStock(formData: FormData) {
   redirect("/workspace/inventory?adjusted=1")
 }
 
+export async function updateReorderLevel(formData: FormData) {
+  const productId = String(formData.get("product_id") ?? "").trim()
+  const reorderLevel = Number(formData.get("reorder_level"))
+  if (!productId || !Number.isInteger(reorderLevel) || reorderLevel < 0 || reorderLevel > 100000) {
+    redirect("/workspace/inventory?error=reorder")
+  }
+  const { supabase, workspaceId } = await getOwnedWorkspace()
+  const { error } = await supabase.from("products").update({
+    reorder_level: reorderLevel,
+    updated_at: new Date().toISOString(),
+  }).eq("id", productId).eq("workspace_id", workspaceId)
+  if (error) redirect("/workspace/inventory?error=reorder")
+  revalidatePath("/workspace/inventory")
+  revalidatePath("/workspace")
+  redirect("/workspace/inventory?reorderUpdated=1")
+}
+
 export async function updateAccountProfile(formData: FormData) {
   const fullName = String(formData.get("full_name") ?? "").trim()
   if (fullName.length < 2 || fullName.length > 120) redirect("/workspace/settings?error=profile")

@@ -64,7 +64,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
             </details>
           </article>)}</div> : <div className="px-6 py-14 text-center"><Package className="mx-auto size-8 text-muted-foreground"/><h3 className="mt-3 font-semibold">No products yet</h3><p className="mt-1 text-sm text-muted-foreground">Add your first product to start building your catalogue.</p></div>}
         </section>
-        <section className="h-fit rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-2"><Plus className="size-4 text-primary"/><h2 className="font-semibold">Add a product</h2></div>
+        <section id="create-product" className="h-fit scroll-mt-24 rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-2"><Plus className="size-4 text-primary"/><h2 className="font-semibold">Add a product</h2></div>
           <p className="mt-2 text-xs text-muted-foreground">{productCount} / {productLimit} products used on your {isPremium ? "Premium" : "Free"} plan.</p>
           {atProductLimit && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">You have reached your {productLimit}-product limit. {isPremium ? "Remove a product to add another." : "Upgrade to Premium for up to 100 products."}</p>}
           {!atProductLimit ? <form action={createProduct} className="mt-5 space-y-4">

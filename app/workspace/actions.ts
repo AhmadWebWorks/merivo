@@ -175,13 +175,15 @@ export async function updateWorkspaceSettings(formData: FormData) {
     address: String(formData.get("business_address") ?? "").trim(),
     taxId: String(formData.get("business_tax_id") ?? "").trim(),
   }
+  let timezoneValid = false
+  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); timezoneValid = true } catch { timezoneValid = false }
   const preferences = {
     emailNotifications: formData.get("email_notifications") === "on",
     lowStockAlerts: formData.get("low_stock_alerts") === "on",
     weeklyDigest: formData.get("weekly_digest") === "on",
     defaultReorderLevel: Number(formData.get("default_reorder_level") ?? 5),
   }
-  if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezone || timezone.length > 80 ||
+  if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezoneValid || timezone.length > 80 ||
     (business.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(business.email)) ||
     (business.website && !/^https?:\\/\\//i.test(business.website)) ||
     preferences.defaultReorderLevel < 0 || preferences.defaultReorderLevel > 100000 || !Number.isInteger(preferences.defaultReorderLevel)) {

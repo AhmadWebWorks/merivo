@@ -15,8 +15,11 @@ export default async function AcceptInvitationPage() {
   if (!user) redirect("/sign-in?next=/accept-invitation")
 
   const { data, error } = await supabase.functions.invoke("merivo-workspace-team", { body: { action: "list" } })
-  const invitations = (data?.invitations ?? []) as Invitation[]
+  const allInvitations = (data?.invitations ?? []) as Invitation[]
   const invitationId = user.user_metadata?.merivo_workspace_invitation
+  const invitations = typeof invitationId === "string"
+    ? allInvitations.filter(invitation => invitation.id === invitationId)
+    : allInvitations
   const requiresPassword = user.user_metadata?.merivo_invitation_password_setup === true && typeof invitationId === "string" && invitations.some(invitation => invitation.id === invitationId)
 
   if (error || !invitations.length) {

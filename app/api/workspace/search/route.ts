@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     .maybeSingle()
   if (membershipError || !membership) return NextResponse.json({ error: "Workspace unavailable" }, { status: 403 })
 
-  const pattern = `%${query.replace(/[,%()]/g, " ").replace(/\s+/g, " ").trim()}%`
+  const pattern = `%${query.replace(/[^\\p{L}\\p{N}\\s_-]/gu, " ").replace(/\s+/g, " ").trim()}%`
   const [products, orders, customers] = await Promise.all([
     supabase.from("products").select("id,name,sku,stock,status").eq("workspace_id", membership.workspace_id)
       .or(`name.ilike.${pattern},sku.ilike.${pattern}`).limit(6),

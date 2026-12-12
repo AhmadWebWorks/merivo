@@ -139,27 +139,50 @@ Deno.serve(async (req: Request) => {
     }
 
     const appRedirect = "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation";
+    const { data: invitedWorkspace, error: workspaceLookupError } = await admin.from("workspaces")
+      .select("name").eq("id", ownerMembership.workspace_id).maybeSingle();
+    if (workspaceLookupError || !invitedWorkspace) {
+      await admin.from("workspace_invitations").delete().eq("id", invitationId);
+      return json({ error: "Could not load the workspace details for this invitation." }, 500);
+    }
     let deliveryError: string | null = null;
 
     if (!foundUser) {
       const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation",
-        data: { merivo_workspace_invitation: invitationId },
-      });
-      if (error) deliveryError = error.message;
-    } else if (!foundUser.email_confirmed_at) {
-      const { error } = await mailAuth.auth.resend({
-        type: "signup",
-        email,
-        options: { emailRedirectTo: "https://merivo-pw21.vercel.app/auth/callback?next=/accept-invitation" },
+        redirectTo: appRedirect,
+        data: {
+          merivo_workspace_invitation: invitationId,
+          merivo_workspace_name: invitedWorkspace.name,
+          merivo_invitation_password_setup: true,
+        },
       });
       if (error) deliveryError = error.message;
     } else {
-      const { error } = await mailAuth.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: false, emailRedirectTo: appRedirect },
+      // Keep the existing account and password intact; attach invitation context so
+      // the secure one-time sign-in email can display the correct workspace name.
+      const { error: metadataError } = await admin.auth.admin.updateUserById(foundUser.id, {
+        user_metadata: {
+          ...(foundUser.user_metadata ?? {}),
+          merivo_workspace_invitation: invitationId,
+          merivo_workspace_name: invitedWorkspace.name,
+          merivo_invitation_password_setup: false,
+        },
       });
-      if (error) deliveryError = error.message;
+      if (metadataError) deliveryError = metadataError.message;
+      if (!deliveryError && !foundUser.email_confirmed_at) {
+        const { error } = await mailAuth.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: appRedirect },
+        });
+        if (error) deliveryError = error.message;
+      } else if (!deliveryError) {
+        const { error } = await mailAuth.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: appRedirect },
+        });
+        if (error) deliveryError = error.message;
+      }
     }
 
     if (deliveryError) {
@@ -190,7 +213,10 @@ Deno.serve(async (req: Request) => {
       if (membershipError.code === "23514") return json({ error: "This workspace has reached its Free-plan member limit." }, 409);
       return json({ error: "Could not join this workspace. Please try again." }, 500);
     }
-    await admin.from("workspace_invitations").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("id", invitation.id);
+    const { data: accepted, error: acceptUpdateError } = await admin.from("workspace_invitations")
+      .update({ status: "accepted", accepted_at: new Date().toISOString() })
+      .eq("id", invitation.id).eq("status", "pending").select("id").maybeSingle();
+    if (acceptUpdateError || !accepted) return json({ error: "Your workspace membership was created, but the invitation status could not be updated. Contact the workspace owner." }, 500);
     return json({ success: true, workspace_id: invitation.workspace_id });
   }
 

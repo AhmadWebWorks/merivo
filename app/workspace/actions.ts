@@ -163,6 +163,19 @@ export async function adjustStock(formData: FormData) {
   redirect("/workspace/inventory?adjusted=1")
 }
 
+export async function updateAccountProfile(formData: FormData) {
+  const fullName = String(formData.get("full_name") ?? "").trim()
+  if (fullName.length < 2 || fullName.length > 120) redirect("/workspace/settings?error=profile")
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect("/sign-in")
+  const { error } = await supabase.from("profiles").update({ full_name: fullName, updated_at: new Date().toISOString() }).eq("id", user.id)
+  if (error) redirect("/workspace/settings?error=profile")
+  revalidatePath("/workspace")
+  revalidatePath("/workspace/settings")
+  redirect("/workspace/settings?profileSaved=1")
+}
+
 export async function updateWorkspaceSettings(formData: FormData) {
   const fullName = String(formData.get("full_name") ?? "").trim()
   const businessName = String(formData.get("business_name") ?? "").trim()

@@ -197,8 +197,8 @@ export async function updateWorkspaceSettings(formData: FormData) {
     defaultReorderLevel: Number(formData.get("default_reorder_level") ?? 5),
   }
   if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezoneValid || timezone.length > 80 ||
-    (business.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(business.email)) ||
-    (business.website && !/^https?:\\/\\//i.test(business.website)) ||
+    (business.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.email)) ||
+    (business.website && !/^https?:\/\//i.test(business.website)) ||
     preferences.defaultReorderLevel < 0 || preferences.defaultReorderLevel > 100000 || !Number.isInteger(preferences.defaultReorderLevel)) {
     redirect("/workspace/settings?error=validation")
   }

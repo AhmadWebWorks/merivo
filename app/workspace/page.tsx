@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { ArrowRight, Boxes, ContactRound, CreditCard, Package, Plus, ShoppingCart, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
+import { WorkspaceRevenueChart } from "@/components/analytics/workspace-revenue-chart"
 import { signOut } from "./sign-out"
 
 export const dynamic = "force-dynamic"
@@ -41,6 +42,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const average = Number(salesMetrics?.average_order_value ?? 0)
   const pending = Number(salesMetrics?.pending_orders ?? 0)
   const walkInOrders = Number(salesMetrics?.walk_in_orders ?? 0)
+  const trendData = (salesMetrics?.sales_trend ?? []) as { date: string; revenue: number }[]
+  const channelTotals = Object.entries((salesMetrics?.channels ?? {}) as Record<string, number>).map(([channel, total]) => ({ channel, total: Number(total) })).sort((a, b) => b.total - a.total)
+  const channelRevenue = channelTotals.reduce((sum, item) => sum + item.total, 0)
   const lowStock = (products ?? []).filter(product => product.stock > 0 && product.stock <= product.reorder_level)
   const outOfStock = (products ?? []).filter(product => product.stock <= 0)
   const recentOrders = (orders ?? []).slice(0, 6)
@@ -64,6 +68,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
         <article className="rounded-2xl border border-border bg-card p-5 sm:col-span-2"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Sales revenue</p><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{money(revenue)}</p><p className="mt-1 text-xs text-muted-foreground">All non-cancelled orders · {Number(salesMetrics?.orders ?? 0)} sales · {walkInOrders} walk-in orders · all channels</p><div className="mt-5 flex flex-wrap gap-5 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Average order value</p><p className="mt-1 font-semibold tabular-nums">{money(average)}</p></div><div><p className="text-xs text-muted-foreground">Awaiting fulfilment</p><p className="mt-1 font-semibold tabular-nums">{pending}</p></div></div></article>
         {statCards.map(({label,value,hint,href,icon:Icon}) => <Link key={label} href={href} className="group rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-muted/30"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{label}</p><Icon className="size-5 text-muted-foreground"/></div><p className="mt-3 text-3xl font-bold tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{hint}</p><span className="mt-4 inline-flex items-center text-xs font-semibold text-primary">View details <ArrowRight className="ml-1 size-3.5 transition group-hover:translate-x-1"/></span></Link>)}
       </section>
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]"><article className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Revenue trend</h2><p className="mt-1 text-xs text-muted-foreground">Daily sales over the last 30 days · workspace local time</p></div><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><div className="mt-4"><WorkspaceRevenueChart data={trendData} currency={currency}/></div></article><article className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Sales channels</h2><p className="mt-1 text-xs text-muted-foreground">Revenue from every recorded channel</p>{channelTotals.length ? <div className="mt-6 space-y-5">{channelTotals.map(item=><div key={item.channel}><div className="flex items-center justify-between gap-3 text-sm"><span className="capitalize">{item.channel}</span><strong className="tabular-nums">{money(item.total)}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${channelRevenue ? item.total / channelRevenue * 100 : 0}%`}}/></div><p className="mt-1 text-right text-[10px] text-muted-foreground">{channelRevenue ? Math.round(item.total / channelRevenue * 100) : 0}% of sales</p></div>)}</div> : <p className="py-12 text-center text-sm text-muted-foreground">Sales channel data will appear here.</p>}</article></section>
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
         <article className="overflow-hidden rounded-2xl border border-border bg-card">

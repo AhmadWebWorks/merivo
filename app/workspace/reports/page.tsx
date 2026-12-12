@@ -16,7 +16,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/sign-in")
   const { data: membership } = await supabase.from("workspace_memberships")
-    .select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: true }).limit(1).maybeSingle()
+    .select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
   const [{ data: subscription }, { data: workspace }] = await Promise.all([
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(),

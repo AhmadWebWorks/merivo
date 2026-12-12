@@ -35,7 +35,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
       .eq("workspace_id", workspace.id).neq("status", "archived").order("stock", { ascending: true }).limit(100),
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", workspace.id).maybeSingle(),
     supabase.rpc("merivo_workspace_dashboard_metrics"),
-    supabase.from("orders").select("customer_id,status,created_at").eq("workspace_id", workspace.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).neq("status", "cancelled"),\n    supabase.from("activity_logs").select("id,type,message,created_at").eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(7),
+    supabase.from("orders").select("customer_id,status,created_at").eq("workspace_id", workspace.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).neq("status", "cancelled"),
+    supabase.from("activity_logs").select("id,type,message,created_at").eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(7),
   ])
   const currency = workspace.currency || "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)

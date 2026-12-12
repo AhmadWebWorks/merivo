@@ -108,7 +108,6 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
     }
   }
   const trend = [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b))
-  const trendMax = Math.max(1, ...trend.map(([, value]) => value))
   const channels = [...channelTotals.entries()].sort((a,b) => b[1]-a[1])
   const categories = [...categoryTotals.entries()].sort((a,b) => b[1]-a[1]).slice(0,6)
   const customers = [...customerTotals.values()].sort((a,b) => b.spend-a.spend).slice(0,6)

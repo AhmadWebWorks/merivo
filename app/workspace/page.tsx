@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ContactRound, CreditCard, Package, Plus, ShoppingCart, TrendingUp } from "lucide-react"
+import { ArrowRight, Boxes, ContactRound, CreditCard, Package, Plus, ShoppingCart, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { signOut } from "./sign-out"

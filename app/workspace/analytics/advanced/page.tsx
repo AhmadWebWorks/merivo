@@ -19,7 +19,7 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
   if (!membership) redirect("/workspace?error=workspace")
   const [{ data: subscription }, { data: workspace }] = await Promise.all([
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle(),
-    supabase.from("workspaces").select("currency").eq("id", membership.workspace_id).maybeSingle(),
+    supabase.from("workspaces").select("currency,timezone").eq("id", membership.workspace_id).maybeSingle(),
   ])
   const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
   if (!isPremium) return <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6"><Button asChild variant="outline"><Link href="/workspace/analytics"><ArrowLeft className="mr-2 size-4"/>Basic analytics</Link></Button><section className="mt-8 rounded-2xl border border-border bg-card p-8 text-center"><FileSpreadsheet className="mx-auto size-10 text-primary"/><h1 className="mt-4 font-heading text-3xl font-bold">Advanced Analytics</h1><p className="mt-3 text-sm text-muted-foreground">Custom reporting periods and CSV/Excel exports are available on Premium.</p><Button asChild className="mt-6"><Link href="/workspace/billing">Explore Premium</Link></Button></section></main>
@@ -36,6 +36,8 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
     .eq("workspace_id", membership.workspace_id).gte("created_at", start.toISOString()).lte("created_at", end.toISOString())
     .neq("status","cancelled").order("created_at",{ascending:false}) : { data: [], error: null }
   const currency = workspace?.currency ?? "USD"
+  const timeZone = workspace?.timezone || "Asia/Karachi"
+  const formatWorkspaceDate = (value: string, options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }) => new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(new Date(value))
   const money = (value:number) => new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(value)
   const revenue = (orders??[]).reduce((sum,o)=>sum+Number(o.total),0)
   const units = (orders??[]).reduce((sum,o)=>sum+(o.order_items??[]).reduce((n,item)=>n+item.quantity,0),0)
@@ -54,9 +56,9 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
   for (const order of orders ?? []) {
     const amount = Number(order.total)
     const stamp = new Date(order.created_at)
-    const bucket = monthly
-      ? new Date(stamp.getFullYear(), stamp.getMonth(), 1).toISOString().slice(0, 7)
-      : stamp.toISOString().slice(0, 10)
+    const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(stamp)
+    const localDate = Object.fromEntries(dateParts.map(part => [part.type, part.value])) as Record<string, string>
+    const bucket = monthly ? `${localDate.year}-${localDate.month}` : `${localDate.year}-${localDate.month}-${localDate.day}`
     buckets.set(bucket, (buckets.get(bucket) ?? 0) + amount)
     channelTotals.set(order.channel || "Other", (channelTotals.get(order.channel || "Other") ?? 0) + amount)
     if (!order.customer_id) {
@@ -87,8 +89,8 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
   const categories = [...categoryTotals.entries()].sort((a,b) => b[1]-a[1]).slice(0,6)
   const customers = [...customerTotals.values()].sort((a,b) => b.spend-a.spend).slice(0,6)
   const chartLabel = (key: string) => monthly
-    ? new Date(key + "-01T00:00:00").toLocaleDateString(undefined,{month:"short",year:"2-digit"})
-    : new Date(key + "T00:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})
+    ? new Date(key + "-01T12:00:00").toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone})
+    : new Date(key + "T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone})
 
   return <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Premium · Insights</p><h1 className="mt-2 font-heading text-3xl font-bold tracking-tight">Advanced Analytics</h1><p className="mt-2 text-sm text-muted-foreground">Custom date ranges and downloadable sales data.</p></div><Button asChild variant="outline"><Link href="/workspace/analytics"><ArrowLeft className="mr-2 size-4"/>Basic analytics</Link></Button></div>
@@ -110,6 +112,6 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Revenue by category</h2><p className="mt-1 text-xs text-muted-foreground">Calculated from recorded order items.</p>{categories.length ? <div className="mt-5 space-y-3">{categories.map(([name,value])=><div key={name}><div className="flex justify-between gap-3 text-sm"><span>{name}</span><strong className="tabular-nums">{money(value)}</strong></div><div className="mt-1.5 h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary/80" style={{width:`${value/Math.max(1,...categories.map(x=>x[1]))*100}%`}}/></div></div>)}</div> : <p className="py-8 text-sm text-muted-foreground">Category data will appear after sales.</p>}</article>
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Customer insights</h2><p className="mt-1 text-xs text-muted-foreground">Includes unregistered walk-in sales.</p><div className="mt-4 rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Walk-in revenue</p><p className="mt-1 text-xl font-semibold tabular-nums">{money(walkInRevenue)}</p><p className="text-xs text-muted-foreground">{walkInOrders} orders without a registered customer</p></div><div className="mt-4 space-y-3">{customers.map((customer,i)=><div key={customer.name+i} className="flex justify-between gap-3 text-sm"><div><p className="font-medium">{customer.name}</p><p className="text-xs text-muted-foreground">{customer.orders} orders{customer.email ? ` · ${customer.email}` : ""}</p></div><strong className="tabular-nums">{money(customer.spend)}</strong></div>)}</div></article>
     </section>
-    <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Sales detail</h2><p className="mt-1 text-xs text-muted-foreground">{from} through {to} · cancelled orders excluded</p></div>{error?<p className="p-6 text-sm text-destructive">Analytics data could not be loaded.</p>:<div className="divide-y divide-border">{(orders??[]).map(order=><Link key={order.id} href={`/workspace/orders/${order.id}/receipt`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div><p className="font-medium text-primary">{order.number} <span className="text-xs font-normal">· View itemized receipt →</span></p><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()} · {order.channel} · {order.status}</p><p className="mt-2 text-xs text-muted-foreground">{(order.order_items??[]).map(item=>`${item.name} × ${item.quantity}`).join(" · ")}</p></div><p className="font-semibold tabular-nums">{money(Number(order.total))}</p></Link>)}{!orders?.length&&<p className="p-8 text-center text-sm text-muted-foreground">No sales found for this date range.</p>}</div>}</section>
+    <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Sales detail</h2><p className="mt-1 text-xs text-muted-foreground">{from} through {to} · cancelled orders excluded</p></div>{error?<p className="p-6 text-sm text-destructive">Analytics data could not be loaded.</p>:<div className="divide-y divide-border">{(orders??[]).map(order=><Link key={order.id} href={`/workspace/orders/${order.id}/receipt`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div><p className="font-medium text-primary">{order.number} <span className="text-xs font-normal">· View itemized receipt →</span></p><p className="text-xs text-muted-foreground">{formatWorkspaceDate(order.created_at)} · {order.channel} · {order.status}</p><p className="mt-2 text-xs text-muted-foreground">{(order.order_items??[]).map(item=>`${item.name} × ${item.quantity}`).join(" · ")}</p></div><p className="font-semibold tabular-nums">{money(Number(order.total))}</p></Link>)}{!orders?.length&&<p className="p-8 text-center text-sm text-muted-foreground">No sales found for this date range.</p>}</div>}</section>
   </main>
 }

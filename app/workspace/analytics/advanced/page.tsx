@@ -33,7 +33,10 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
   const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
   if (!isPremium) return <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6"><Button asChild variant="outline"><Link href="/workspace/analytics"><ArrowLeft className="mr-2 size-4"/>Basic analytics</Link></Button><section className="mt-8 rounded-2xl border border-border bg-card p-8 text-center"><FileSpreadsheet className="mx-auto size-10 text-primary"/><h1 className="mt-4 font-heading text-3xl font-bold">Advanced Analytics</h1><p className="mt-3 text-sm text-muted-foreground">Custom reporting periods and CSV/Excel exports are available on Premium.</p><Button asChild className="mt-6"><Link href="/workspace/billing">Explore Premium</Link></Button></section></main>
 
-  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: workspace?.timezone || "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date())\n  const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value])) as Record<string, string>\n  const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`\n  const monthAgo = new Date(Date.UTC(Number(todayValues.year), Number(todayValues.month)-1, Number(todayValues.day)-29)).toISOString().slice(0,10)
+  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: workspace?.timezone || "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date())
+  const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value])) as Record<string, string>
+  const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`
+  const monthAgo = new Date(Date.UTC(Number(todayValues.year), Number(todayValues.month)-1, Number(todayValues.day)-29)).toISOString().slice(0,10)
   const from = validDate(params.from) ? params.from! : monthAgo
   const to = validDate(params.to) ? params.to! : today
   const validRange = from <= to

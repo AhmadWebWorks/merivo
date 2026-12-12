@@ -24,7 +24,7 @@ const groups = [
     { href: "/workspace/inventory", label: "Inventory", icon: Boxes },
     { href: "/workspace/customers", label: "Customers", icon: Users },
   ] },
-  { label: "Insights", items: [{ href: "/workspace/analytics", label: "Analytics", icon: BarChart3 }, { href: "/workspace/reports", label: "Sales reports", icon: FileBarChart }] },
+  { label: "Insights", items: [{ href: "/workspace/analytics", label: "Analytics", icon: BarChart3 }, { href: "/workspace/analytics/advanced", label: "Advanced Analytics", icon: FileBarChart }, { href: "/workspace/reports", label: "Sales reports", icon: FileBarChart }] },
   { label: "Workspace", items: [{ href: "/workspace/team", label: "Team members", icon: Users }, { href: "/workspace/settings", label: "Settings", icon: Settings }] },
 ]
 
@@ -48,7 +48,7 @@ function WorkspaceSidebar() {
           <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/55">{group.label}</SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu>
             {group.items.map(item => {
-              const active = item.href === "/workspace" ? pathname === item.href : pathname.startsWith(item.href)
+              const active = item.href === "/workspace" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
               const Icon = item.icon
               return <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="h-10 rounded-lg px-2.5">
@@ -75,7 +75,7 @@ function WorkspaceSidebar() {
 
 export function WorkspaceNavigation({ children, identity }: { children: React.ReactNode; identity: { name: string; email: string; role: string; workspaceName: string; workspaceId: string } }) {
   const pathname = usePathname()
-  const active = groups.flatMap(group => group.items).find(item => item.href === "/workspace" ? pathname === item.href : pathname.startsWith(item.href)) ?? (pathname.startsWith("/workspace/billing") ? { label: "Plan & billing" } : undefined)
+  const active = groups.flatMap(group => group.items).sort((a,b) => b.href.length-a.href.length).find(item => item.href === "/workspace" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")) ?? (pathname.startsWith("/workspace/billing") ? { label: "Plan & billing" } : undefined)
   return (
     <SidebarProvider>
       <WorkspaceSidebar />

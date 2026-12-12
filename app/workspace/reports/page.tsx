@@ -46,13 +46,19 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
   const unpaid = validOrders.filter(order => order.invoice_status !== "paid" && order.invoice_status !== "not_issued").reduce((sum, order) => sum + Number(order.total), 0)
   const customerStats = new Map<string, { name: string; email: string; orders: number; spend: number; lastOrder: string }>()
   for (const order of validOrders) {
-    if (!order.customer_id) continue
     const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers
-    const current = customerStats.get(order.customer_id) ?? { name: customer?.name ?? "Customer", email: customer?.email ?? "", orders: 0, spend: 0, lastOrder: order.created_at }
+    const customerKey = order.customer_id ?? "walk-in"
+    const current = customerStats.get(customerKey) ?? {
+      name: order.customer_id ? (customer?.name ?? "Customer") : "Walk-in customers",
+      email: order.customer_id ? (customer?.email ?? "") : "",
+      orders: 0,
+      spend: 0,
+      lastOrder: order.created_at,
+    }
     current.orders += 1
     current.spend += Number(order.total)
     if (new Date(order.created_at) > new Date(current.lastOrder)) current.lastOrder = order.created_at
-    customerStats.set(order.customer_id, current)
+    customerStats.set(customerKey, current)
   }
   const topCustomers = [...customerStats.values()].sort((a,b) => b.spend - a.spend).slice(0,8)
   const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "—"
@@ -81,7 +87,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
     </section>
     <section className="mt-7 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Detailed order history</h2><p className="mt-1 text-xs text-muted-foreground">Order lines, quantities, unit prices and totals.</p></div><div className="divide-y divide-border">{validOrders.map(order=>{const customer=Array.isArray(order.customers)?order.customers[0]:order.customers;return <article key={order.id} className="px-5 py-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{order.number}</p><p className="text-xs text-muted-foreground">{date(order.created_at)} · {customer?.name ?? "Walk-in"} · {order.status}</p></div><p className="font-semibold tabular-nums">{money(Number(order.total))}</p></div><ul className="mt-3 space-y-1 text-xs text-muted-foreground">{(order.order_items??[]).map((item,index)=><li key={index}>{item.name} · {item.quantity} × {money(Number(item.price))} · SKU {item.sku || "—"}</li>)}</ul></article>})}{!validOrders.length&&<p className="p-8 text-center text-sm text-muted-foreground">No orders yet.</p>}</div></div>
-      <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Customer purchase insights</h2><p className="mt-1 text-xs text-muted-foreground">Ranked by total non-cancelled order value.</p></div><div className="divide-y divide-border">{topCustomers.map((customer,index)=><div key={customer.email+index} className="px-5 py-4"><div className="flex items-center justify-between gap-3"><p className="font-medium">{customer.name}</p><p className="font-semibold tabular-nums">{money(customer.spend)}</p></div><p className="mt-1 text-xs text-muted-foreground">{customer.orders} orders · Last purchase {date(customer.lastOrder)}</p>{customer.email&&<p className="text-xs text-muted-foreground">{customer.email}</p>}</div>)}{!topCustomers.length&&<p className="p-8 text-center text-sm text-muted-foreground">Customer purchase insights will appear when orders are linked to customers.</p>}</div></div>
+      <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Customer purchase insights</h2><p className="mt-1 text-xs text-muted-foreground">Ranked by total non-cancelled order value, including anonymous walk-in sales.</p></div><div className="divide-y divide-border">{topCustomers.map((customer,index)=><div key={customer.email+index} className="px-5 py-4"><div className="flex items-center justify-between gap-3"><p className="font-medium">{customer.name}</p><p className="font-semibold tabular-nums">{money(customer.spend)}</p></div><p className="mt-1 text-xs text-muted-foreground">{customer.orders} orders · Last purchase {date(customer.lastOrder)}</p>{customer.email&&<p className="text-xs text-muted-foreground">{customer.email}</p>}</div>)}{!topCustomers.length&&<p className="p-8 text-center text-sm text-muted-foreground">Customer purchase insights will appear when orders are linked to customers.</p>}</div></div>
     </section>
   </main>
 }

@@ -28,8 +28,9 @@ export async function createProduct(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim()
   const price = Number(formData.get("price") ?? 0)
   const cost = Number(formData.get("cost") ?? 0)
+  const reorderLevel = Number(formData.get("reorder_level") ?? 0)
 
-  if (!name || name.length > 180 || !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0) {
+  if (!name || name.length > 180 || !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0 || !Number.isInteger(reorderLevel) || reorderLevel < 0 || reorderLevel > 100000) {
     redirect("/workspace/products?error=validation")
   }
 
@@ -50,7 +51,7 @@ export async function createProduct(formData: FormData) {
     description,
     price,
     cost,
-    reorder_level: 0,
+    reorder_level: reorderLevel,
     status: "active",
   })
 

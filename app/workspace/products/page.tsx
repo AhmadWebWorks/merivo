@@ -21,9 +21,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const canDelete = membership.role === "owner" || membership.role === "admin"
   const [{ data: products, error, count }, { data: workspace }, { data: subscription }] = await Promise.all([supabase.from("products")
     .select("id,name,sku,category_name,price,cost,stock,reorder_level,status,description,created_at", { count: "exact" })
-    .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }), supabase.from("workspaces").select("currency").eq("id", membership.workspace_id).maybeSingle(), supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle()])
+    .eq("workspace_id", membership.workspace_id).order("created_at", { ascending: false }), supabase.from("workspaces").select("currency,settings").eq("id", membership.workspace_id).maybeSingle(), supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", membership.workspace_id).maybeSingle()])
   const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
-  const productLimit = isPremium ? 100 : 20
+  const productLimit = isPremium ? 100 : 20\n  const defaultReorderLevel = Number((workspace?.settings as any)?.preferences?.defaultReorderLevel ?? 5)
   const productCount = count ?? products?.length ?? 0
   const atProductLimit = productCount >= productLimit
   const statuses = ["all", "active", "draft", "archived"]

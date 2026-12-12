@@ -15,12 +15,9 @@ function constantTimeEqual(a: string, b: string) {
 }
 
 async function verifyPaddleSignature(rawBody: string, header: string, secret: string) {
-  const parts = Object.fromEntries(header.split(";").map((part) => {
-    const index = part.indexOf("=");
-    return index < 0 ? [part, ""] : [part.slice(0, index), part.slice(index + 1)];
-  }));
-  const timestamp = parts.ts;
-  const signatures = header.split(";").filter((part) => part.startsWith("h1=")).map((part) => part.slice(3));
+  const fields = header.split(";").map((part) => part.trim()).filter(Boolean);
+  const timestamp = fields.find((part) => part.startsWith("ts="))?.slice(3).trim();
+  const signatures = fields.filter((part) => part.startsWith("h1=")).map((part) => part.slice(3).trim());
   if (!timestamp || !signatures.length || !/^\d+$/.test(timestamp)) return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 5) return false;
 
@@ -40,13 +37,13 @@ async function verifyPaddleSignature(rawBody: string, header: string, secret: st
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET")?.trim();
+  const secret = (Deno.env.get("PADDLE_WEBHOOK_SECRET") ?? Deno.env.get("PADDLE_WEBHOOK_SECRET_KEY"))?.trim();
   const url = Deno.env.get("SUPABASE_URL")?.trim();
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
 
   // Never expose secret values. Log and report only the names of missing settings.
   const missing: string[] = [];
-  if (!secret) missing.push("PADDLE_WEBHOOK_SECRET");
+  if (!secret) missing.push("PADDLE_WEBHOOK_SECRET (or PADDLE_WEBHOOK_SECRET_KEY)");
   if (!url) missing.push("SUPABASE_URL");
   if (!serviceKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
   if (missing.length) {

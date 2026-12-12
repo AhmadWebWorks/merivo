@@ -7,6 +7,14 @@ const csvCell = (value: unknown) => {
   return '"' + safe.replaceAll('"', '""') + '"'
 }
 const htmlCell = (value: unknown) => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
+const workspaceDateBoundary = (date: string, timeZone: string, endOfDay = false) => {
+  const [year, month, day] = date.split("-").map(Number)
+  const wallClock = Date.UTC(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0)
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(wallClock))
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value])) as Record<string, string>
+  const localAsUtc = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second), endOfDay ? 999 : 0)
+  return new Date(wallClock - (localAsUtc - wallClock)).toISOString()
+}
 
 export async function GET(request: Request) {
   const supabase = await createClient()
@@ -22,11 +30,15 @@ export async function GET(request: Request) {
   const to = url.searchParams.get("to")
   const format = url.searchParams.get("format") === "xls" ? "xls" : "csv"
   if (!validDate(from) || !validDate(to) || from! > to!) return new Response("Choose a valid date range", { status: 400 })
-  const start = new Date(from + "T00:00:00.000Z").toISOString()
-  const end = new Date(to + "T23:59:59.999Z").toISOString()
-  const [{ data: orders, error }, { data: workspace }] = await Promise.all([
+  const [{ data: workspace }, { data: subscriptionWorkspace }] = await Promise.all([
+    supabase.from("workspaces").select("currency,timezone").eq("id",membership.workspace_id).maybeSingle(),
+    supabase.from("workspaces").select("timezone").eq("id",membership.workspace_id).maybeSingle(),
+  ])
+  const timeZone = subscriptionWorkspace?.timezone || "Asia/Karachi"
+  const start = workspaceDateBoundary(from!, timeZone)
+  const end = workspaceDateBoundary(to!, timeZone, true)
+  const [{ data: orders, error }] = await Promise.all([
     supabase.from("orders").select("number,status,channel,total,created_at,order_items(name,sku,quantity,price)").eq("workspace_id",membership.workspace_id).gte("created_at",start).lte("created_at",end).neq("status","cancelled").order("created_at",{ascending:false}),
-    supabase.from("workspaces").select("currency").eq("id",membership.workspace_id).maybeSingle()
   ])
   if (error) return new Response("Could not export sales data", { status: 500 })
   const currency = workspace?.currency ?? "USD"

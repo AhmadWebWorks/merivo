@@ -42,7 +42,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
       {params.updated && <p role="status" className="mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Order status updated.</p>}
       {params.error && <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{params.error === "validation" ? "Choose at least one product and a valid quantity." : params.error === "status" ? "That status change was not allowed or could not be saved." : "Order could not be created. Check stock availability and try again."}</p>}
 
-      <section className="mt-8 rounded-2xl border border-border bg-card p-5">
+      <section id="create-order" className="mt-8 scroll-mt-24 rounded-2xl border border-border bg-card p-5">
         <h2 className="font-semibold">Create an order</h2>
         <p className="mt-1 text-sm text-muted-foreground">Up to three product lines. Stock is checked and deducted in one database transaction.</p>
         <form action={createOrder} className="mt-5 space-y-4">

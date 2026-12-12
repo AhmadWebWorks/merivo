@@ -168,8 +168,23 @@ export async function updateWorkspaceSettings(formData: FormData) {
   const businessName = String(formData.get("business_name") ?? "").trim()
   const currency = String(formData.get("currency") ?? "").trim().toUpperCase()
   const timezone = String(formData.get("timezone") ?? "").trim()
-
-  if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezone || timezone.length > 80) {
+  const business = {
+    email: String(formData.get("business_email") ?? "").trim(),
+    phone: String(formData.get("business_phone") ?? "").trim(),
+    website: String(formData.get("business_website") ?? "").trim(),
+    address: String(formData.get("business_address") ?? "").trim(),
+    taxId: String(formData.get("business_tax_id") ?? "").trim(),
+  }
+  const preferences = {
+    emailNotifications: formData.get("email_notifications") === "on",
+    lowStockAlerts: formData.get("low_stock_alerts") === "on",
+    weeklyDigest: formData.get("weekly_digest") === "on",
+    defaultReorderLevel: Number(formData.get("default_reorder_level") ?? 5),
+  }
+  if (fullName.length < 2 || fullName.length > 120 || businessName.length < 2 || businessName.length > 120 || !/^[A-Z]{3}$/.test(currency) || !timezone || timezone.length > 80 ||
+    (business.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(business.email)) ||
+    (business.website && !/^https?:\\/\\//i.test(business.website)) ||
+    preferences.defaultReorderLevel < 0 || preferences.defaultReorderLevel > 100000 || !Number.isInteger(preferences.defaultReorderLevel)) {
     redirect("/workspace/settings?error=validation")
   }
 
@@ -181,6 +196,7 @@ export async function updateWorkspaceSettings(formData: FormData) {
     p_business_name: businessName,
     p_currency: currency,
     p_timezone: timezone,
+    p_settings: { business, preferences },
   })
   if (error) redirect("/workspace/settings?error=save")
 

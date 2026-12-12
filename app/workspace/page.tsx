@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowRight, Boxes, ContactRound, CreditCard, Package, Plus, ShoppingCart, TrendingUp } from "lucide-react"
+import { ArrowRight, Boxes, ContactRound, CreditCard, DollarSign, Package, Plus, Receipt, ShoppingCart, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { WorkspaceRevenueChart } from "@/components/analytics/workspace-revenue-chart"
@@ -28,13 +28,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     return <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><section className="rounded-2xl border border-destructive/30 bg-card p-8"><h1 className="text-2xl font-bold">Workspace unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Your account is signed in, but Merivo could not load its business workspace. Your data has not been changed.</p><form action={signOut} className="mt-5"><Button type="submit" variant="outline">Sign out safely</Button></form></section></main>
   }
 
-  const [{ data: orders }, { data: products }, { data: subscription }, { data: salesMetrics }] = await Promise.all([
+  const [{ data: orders }, { data: products }, { data: subscription }, { data: salesMetrics }, { data: recentCustomerOrders }] = await Promise.all([
     supabase.from("orders").select("id,number,status,channel,total,created_at,customers(name)")
       .eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(6),
     supabase.from("products").select("id,name,sku,stock,reorder_level,status")
       .eq("workspace_id", workspace.id).neq("status", "archived").order("stock", { ascending: true }).limit(100),
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", workspace.id).maybeSingle(),
     supabase.rpc("merivo_workspace_dashboard_metrics"),
+    supabase.from("orders").select("customer_id,status,created_at").eq("workspace_id", workspace.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).neq("status", "cancelled"),
   ])
   const currency = workspace.currency || "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
@@ -42,6 +43,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const average = Number(salesMetrics?.average_order_value ?? 0)
   const pending = Number(salesMetrics?.pending_orders ?? 0)
   const walkInOrders = Number(salesMetrics?.walk_in_orders ?? 0)
+  const activeCustomers = new Set((recentCustomerOrders ?? []).map(order => order.customer_id).filter(Boolean)).size
+  const totalOrders = Number(salesMetrics?.orders ?? 0)
   const trendData = (salesMetrics?.sales_trend ?? []) as { date: string; revenue: number }[]
   const channelTotals = Object.entries((salesMetrics?.channels ?? {}) as Record<string, number>).map(([channel, total]) => ({ channel, total: Number(total) })).sort((a, b) => b.total - a.total)
   const channelRevenue = channelTotals.reduce((sum, item) => sum + item.total, 0)
@@ -50,10 +53,10 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const recentOrders = (orders ?? []).slice(0, 6)
   const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
   const statCards = [
-    { label: "Total products", value: workspace.counts.products, hint: "In your catalogue", href: "/workspace/products", icon: Package },
-    { label: "Total customers", value: workspace.counts.customers, hint: "Saved customer profiles", href: "/workspace/customers", icon: ContactRound },
-    { label: "All orders", value: workspace.counts.orders, hint: "Across every sales channel", href: "/workspace/orders", icon: ShoppingCart },
-    { label: "Needs attention", value: lowStock.length + outOfStock.length, hint: `${lowStock.length} low · ${outOfStock.length} out of stock`, href: "/workspace/inventory", icon: Boxes },
+    { label: "Revenue", value: money(revenue), hint: "All channels · walk-in sales included", href: "/workspace/analytics", icon: DollarSign },
+    { label: "Orders", value: String(totalOrders), hint: `${pending} awaiting fulfilment`, href: "/workspace/orders", icon: Receipt },
+    { label: "Average order value", value: money(average), hint: "Across non-cancelled orders", href: "/workspace/analytics", icon: ShoppingCart },
+    { label: "Active customers", value: String(activeCustomers), hint: "Purchased in the last 90 days", href: "/workspace/customers", icon: Users },
   ]
 
   return (
@@ -64,10 +67,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link href="/workspace/billing"><CreditCard className="mr-2 size-4"/> {isPremium ? "Premium plan" : "Free plan"}</Link></Button><form action={signOut}><Button variant="ghost" size="sm" type="submit">Sign out</Button></form></div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-2xl border border-border bg-card p-5 sm:col-span-2"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Sales revenue</p><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{money(revenue)}</p><p className="mt-1 text-xs text-muted-foreground">All non-cancelled orders · {Number(salesMetrics?.orders ?? 0)} sales · {walkInOrders} walk-in orders · all channels</p><div className="mt-5 flex flex-wrap gap-5 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Average order value</p><p className="mt-1 font-semibold tabular-nums">{money(average)}</p></div><div><p className="text-xs text-muted-foreground">Awaiting fulfilment</p><p className="mt-1 font-semibold tabular-nums">{pending}</p></div></div></article>
-        {statCards.map(({label,value,hint,href,icon:Icon}) => <Link key={label} href={href} className="group rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-muted/30"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{label}</p><Icon className="size-5 text-muted-foreground"/></div><p className="mt-3 text-3xl font-bold tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{hint}</p><span className="mt-4 inline-flex items-center text-xs font-semibold text-primary">View details <ArrowRight className="ml-1 size-3.5 transition group-hover:translate-x-1"/></span></Link>)}
-      </section>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{statCards.map(({label,value,hint,href,icon:Icon}) => <Link key={label} href={href} className="group rounded-2xl border border-border/80 bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><div className="flex items-center justify-between"><p className="text-[13px] font-medium text-muted-foreground">{label}</p><span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="size-[17px]"/></span></div><p className="mt-4 font-heading text-3xl font-bold tracking-tight tabular-nums">{value}</p><p className="mt-2 text-xs text-muted-foreground">{hint}</p><span className="mt-4 inline-flex items-center text-xs font-semibold text-primary">View details <ArrowRight className="ml-1 size-3.5 transition group-hover:translate-x-1"/></span></Link>)}</section>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"><p className="text-xs text-muted-foreground">Including {walkInOrders} walk-in orders · {totalOrders} non-cancelled sales · every channel</p><div className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full bg-emerald-500"/><span className="text-muted-foreground">Live workspace data</span></div></section>
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]"><article className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Revenue trend</h2><p className="mt-1 text-xs text-muted-foreground">Daily sales over the last 30 days · workspace local time</p></div><span className="rounded-lg bg-primary/10 p-2 text-primary"><TrendingUp className="size-4"/></span></div><div className="mt-4"><WorkspaceRevenueChart data={trendData} currency={currency}/></div></article><article className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Sales channels</h2><p className="mt-1 text-xs text-muted-foreground">Revenue from every recorded channel</p>{channelTotals.length ? <div className="mt-6 space-y-5">{channelTotals.map(item=><div key={item.channel}><div className="flex items-center justify-between gap-3 text-sm"><span className="capitalize">{item.channel}</span><strong className="tabular-nums">{money(item.total)}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${channelRevenue ? item.total / channelRevenue * 100 : 0}%`}}/></div><p className="mt-1 text-right text-[10px] text-muted-foreground">{channelRevenue ? Math.round(item.total / channelRevenue * 100) : 0}% of sales</p></div>)}</div> : <p className="py-12 text-center text-sm text-muted-foreground">Sales channel data will appear here.</p>}</article></section>
 
@@ -85,7 +86,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
       </section>
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Quick actions</h2><p className="mt-1 text-sm text-muted-foreground">Jump straight into everyday operations.</p></div><div className="flex flex-wrap gap-2"><Button asChild size="sm"><Link href="/workspace/orders"><Plus className="mr-2 size-4"/>Create order</Link></Button><Button asChild variant="outline" size="sm"><Link href="/workspace/products">Add product</Link></Button><Button asChild variant="outline" size="sm"><Link href="/workspace/customers">Add customer</Link></Button></div></section>
-      <p className="text-xs text-muted-foreground">Workspace timezone: {workspace.timezone} · Currency: {workspace.currency} · Access: {workspace.role}</p>
+      <p className="text-xs text-muted-foreground">Workspace timezone: {workspace.timezone} · Currency: {workspace.currency} · Access role: {workspace.role}</p>
     </main>
   )
 }

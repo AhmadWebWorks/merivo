@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { Building2, Database, SlidersHorizontal, UserRound, Fingerprint, Download } from "lucide-react"
+import { Building2, Database, SlidersHorizontal, UserRound, Fingerprint } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { CURRENCY_CODES } from "@/lib/types"

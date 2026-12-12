@@ -25,7 +25,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Se
     supabase.from("workspaces").select("timezone,currency").eq("id", membership.workspace_id).maybeSingle(),
   ])
   const levelFilters = ["all", "healthy", "low", "out"]
-  const selectedLevel = levelFilters.includes(params.level ?? "all") ? params.level ?? "all" : "all"\n  const query = (params.q ?? "").trim().toLowerCase()\n  const currency = workspace?.currency ?? "USD"\n  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
+  const selectedLevel = levelFilters.includes(params.level ?? "all") ? params.level ?? "all" : "all"
+  const query = (params.q ?? "").trim().toLowerCase()
+  const currency = workspace?.currency ?? "USD"
+  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
   const timeZone = workspace?.timezone || "Asia/Karachi"
   const lowStock = (products ?? []).filter((product) => product.stock > 0 && product.stock <= product.reorder_level)
   const outOfStock = (products ?? []).filter((product) => product.stock <= 0)

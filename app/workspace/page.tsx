@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowRight, Boxes, ContactRound, CreditCard, DollarSign, Package, Plus, Receipt, ShoppingCart, TrendingUp, Users } from "lucide-react"
+import { Activity, ArrowRight, Boxes, ContactRound, CreditCard, DollarSign, Package, Plus, Receipt, ShoppingCart, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { WorkspaceRevenueChart } from "@/components/analytics/workspace-revenue-chart"
@@ -28,14 +28,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     return <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><section className="rounded-2xl border border-destructive/30 bg-card p-8"><h1 className="text-2xl font-bold">Workspace unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Your account is signed in, but Merivo could not load its business workspace. Your data has not been changed.</p><form action={signOut} className="mt-5"><Button type="submit" variant="outline">Sign out safely</Button></form></section></main>
   }
 
-  const [{ data: orders }, { data: products }, { data: subscription }, { data: salesMetrics }, { data: recentCustomerOrders }] = await Promise.all([
+  const [{ data: orders }, { data: products }, { data: subscription }, { data: salesMetrics }, { data: recentCustomerOrders }, { data: activities }] = await Promise.all([
     supabase.from("orders").select("id,number,status,channel,total,created_at,customers(name)")
       .eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(6),
     supabase.from("products").select("id,name,sku,stock,reorder_level,status")
       .eq("workspace_id", workspace.id).neq("status", "archived").order("stock", { ascending: true }).limit(100),
     supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id", workspace.id).maybeSingle(),
     supabase.rpc("merivo_workspace_dashboard_metrics"),
-    supabase.from("orders").select("customer_id,status,created_at").eq("workspace_id", workspace.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).neq("status", "cancelled"),
+    supabase.from("orders").select("customer_id,status,created_at").eq("workspace_id", workspace.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).neq("status", "cancelled"),\n    supabase.from("activity_logs").select("id,type,message,created_at").eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(7),
   ])
   const currency = workspace.currency || "USD"
   const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
@@ -84,6 +84,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
           <div className="border-t border-border p-4"><Button asChild variant="outline" size="sm" className="w-full"><Link href="/workspace/inventory">Manage inventory <ArrowRight className="ml-2 size-3.5"/></Link></Button></div>
         </article>
       </section>
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-card"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><h2 className="font-semibold">Workspace activity</h2><p className="mt-1 text-xs text-muted-foreground">A live audit trail of recent changes across your business.</p></div><Activity className="size-5 text-muted-foreground"/></div>{activities?.length ? <div className="divide-y divide-border">{activities.map((item:any)=><div key={item.id} className="flex items-start gap-3 px-5 py-3"><span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Activity className="size-3.5"/></span><div className="min-w-0 flex-1"><p className="text-sm">{item.message}</p><p className="mt-1 text-xs capitalize text-muted-foreground">{item.type} · {new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:workspace.timezone || "Asia/Karachi"}).format(new Date(item.created_at))}</p></div></div>)}</div> : <p className="px-5 py-8 text-center text-sm text-muted-foreground">Workspace activity will appear here as your team works.</p>}</section>
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Quick actions</h2><p className="mt-1 text-sm text-muted-foreground">Jump straight into everyday operations.</p></div><div className="flex flex-wrap gap-2"><Button asChild size="sm"><Link href="/workspace/orders"><Plus className="mr-2 size-4"/>Create order</Link></Button><Button asChild variant="outline" size="sm"><Link href="/workspace/products">Add product</Link></Button><Button asChild variant="outline" size="sm"><Link href="/workspace/customers">Add customer</Link></Button></div></section>
       <p className="text-xs text-muted-foreground">Workspace timezone: {workspace.timezone} · Currency: {workspace.currency} · Access role: {workspace.role}</p>

@@ -48,7 +48,7 @@ function WorkspaceSidebar() {
           <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/55">{group.label}</SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu>
             {group.items.map(item => {
-              const active = item.href === "/workspace" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
+              const active = item.href === "/workspace" || item.href === "/workspace/analytics" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
               const Icon = item.icon
               return <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="h-10 rounded-lg px-2.5">

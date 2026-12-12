@@ -10,6 +10,15 @@ export const metadata = { title: "Advanced Analytics · Merivo", robots: { index
 type SearchParams = Promise<{ from?: string; to?: string }>
 const validDate = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
+function workspaceDateBoundary(date: string, timeZone: string, endOfDay = false) {
+  const [year, month, day] = date.split("-").map(Number)
+  const wallClock = Date.UTC(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0)
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(wallClock))
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value])) as Record<string, string>
+  const localAsUtc = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second), endOfDay ? 999 : 0)
+  return new Date(wallClock - (localAsUtc - wallClock)).toISOString()
+}
+
 export default async function AdvancedAnalyticsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const supabase = await createClient()
@@ -24,13 +33,12 @@ export default async function AdvancedAnalyticsPage({ searchParams }: { searchPa
   const isPremium = subscription?.plan_key === "premium" && ["active", "trialing"].includes(subscription.status)
   if (!isPremium) return <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6"><Button asChild variant="outline"><Link href="/workspace/analytics"><ArrowLeft className="mr-2 size-4"/>Basic analytics</Link></Button><section className="mt-8 rounded-2xl border border-border bg-card p-8 text-center"><FileSpreadsheet className="mx-auto size-10 text-primary"/><h1 className="mt-4 font-heading text-3xl font-bold">Advanced Analytics</h1><p className="mt-3 text-sm text-muted-foreground">Custom reporting periods and CSV/Excel exports are available on Premium.</p><Button asChild className="mt-6"><Link href="/workspace/billing">Explore Premium</Link></Button></section></main>
 
-  const today = new Date().toISOString().slice(0,10)
-  const monthAgo = new Date(Date.now()-29*86400000).toISOString().slice(0,10)
+  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: workspace?.timezone || "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date())\n  const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value])) as Record<string, string>\n  const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`\n  const monthAgo = new Date(Date.UTC(Number(todayValues.year), Number(todayValues.month)-1, Number(todayValues.day)-29)).toISOString().slice(0,10)
   const from = validDate(params.from) ? params.from! : monthAgo
   const to = validDate(params.to) ? params.to! : today
   const validRange = from <= to
-  const start = new Date(from + "T00:00:00.000Z")
-  const end = new Date(to + "T23:59:59.999Z")
+  const start = new Date(workspaceDateBoundary(from, workspace?.timezone || "Asia/Karachi"))
+  const end = new Date(workspaceDateBoundary(to, workspace?.timezone || "Asia/Karachi", true))
   const { data: orders, error } = validRange ? await supabase.from("orders")
     .select("id,number,status,channel,total,created_at,customer_id,customers(name,email),order_items(name,sku,quantity,price,products(category_name,cost))")
     .eq("workspace_id", membership.workspace_id).gte("created_at", start.toISOString()).lte("created_at", end.toISOString())

@@ -11,7 +11,7 @@ export async function startPremiumCheckout(): Promise<{ transactionId: string } 
     .from("workspace_memberships")
     .select("workspace_id, role")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle()
 

@@ -12,7 +12,7 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ o
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/sign-in")
   const { data: membership } = await supabase.from("workspace_memberships")
-    .select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: true }).limit(1).maybeSingle()
+    .select("workspace_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!membership) redirect("/workspace?error=workspace")
   const [{ data: workspace }, { data: order }, { data: subscription }] = await Promise.all([
     supabase.from("workspaces").select("name,currency").eq("id", membership.workspace_id).maybeSingle(),

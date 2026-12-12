@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return new Response("Authentication required", { status: 401 })
-  const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id",user.id).order("created_at",{ascending:true}).limit(1).maybeSingle()
+  const { data: membership } = await supabase.from("workspace_memberships").select("workspace_id").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1).maybeSingle()
   if (!membership) return new Response("Workspace not found", { status: 403 })
   const { data: subscription } = await supabase.from("workspace_subscriptions").select("plan_key,status").eq("workspace_id",membership.workspace_id).maybeSingle()
   if (subscription?.plan_key !== "premium" || !["active","trialing"].includes(subscription.status)) return new Response("Premium required", { status: 403 })

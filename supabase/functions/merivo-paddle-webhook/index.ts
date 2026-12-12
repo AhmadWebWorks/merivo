@@ -40,10 +40,19 @@ async function verifyPaddleSignature(rawBody: string, header: string, secret: st
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
-  const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || !url || !serviceKey) return json({ error: "Webhook is not configured." }, 500);
+  const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET")?.trim();
+  const url = Deno.env.get("SUPABASE_URL")?.trim();
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
+
+  // Never expose secret values. Log and report only the names of missing settings.
+  const missing: string[] = [];
+  if (!secret) missing.push("PADDLE_WEBHOOK_SECRET");
+  if (!url) missing.push("SUPABASE_URL");
+  if (!serviceKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (missing.length) {
+    console.error("Paddle webhook configuration missing:", missing.join(", "));
+    return json({ error: "Webhook configuration is incomplete.", missing }, 503);
+  }
 
   const rawBody = await req.text();
   const signature = req.headers.get("Paddle-Signature") ?? "";
